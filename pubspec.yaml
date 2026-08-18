@@ -1,0 +1,50 @@
+name: tomatic
+description: AI-powered tomato plant disease detection app.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # ML inference
+  tflite_flutter: ^0.11.0
+  image: ^4.0.17
+
+  # Camera / gallery image selection
+  image_picker: ^0.8.9
+
+  # Runtime permission handling for camera/storage
+  permission_handler: ^11.3.1
+
+  # Fonts (Fraunces for headings, Sora for body — matches Tomatic web app)
+  google_fonts: ^6.2.1
+
+  # Small icon set used across guide/tip tiles
+  cupertino_icons: ^1.0.8
+  flutter_launcher_icons: ^0.14.4
+flutter_launcher_icons:
+  android: "true"
+  ios: trueS
+  image_path: "assets/images/happy.png"
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/models/Tomatic_model.tflite
+    - assets/models/labels.txt
+    - assets/images/
+
+# NOTE:
+# 1. Place your trained MobileNetV2 .tflite file at assets/models/Tomatic_model.tflite
+# 2. Place the matching labels.txt (one class name per line, same order used in training)
+# 3. tflite_flutter reads the model straight from the asset bundle path at load time.
