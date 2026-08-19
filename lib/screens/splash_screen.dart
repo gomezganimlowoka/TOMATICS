@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../core/constants/app_colors.dart';
-import '../core/constants/app_constants.dart';
-import '../core/constants/app_text_styles.dart';
+// import '../core/constants/app_colors.dart';
+// import '../core/constants/app_constants.dart';
+// import '../core/constants/app_text_styles.dart';
 import '../services/tflite_service.dart';
 import 'landing_screen.dart';
 
@@ -18,8 +18,8 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _fade;
-  late final Animation<double> _scale;
+  late final Animation<double> _fadeAnimation;
+  late final Animation<double> _scaleAnimation;
 
   @override
   void initState() {
@@ -27,11 +27,11 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 4000),
     );
 
-    _fade = CurvedAnimation(parent: _controller, curve: const Interval(0, 0.7, curve: Curves.easeOut));
-    _scale = Tween<double>(begin: 0.7, end: 1.0).animate(
+    _fadeAnimation = CurvedAnimation(parent: _controller, curve: const Interval(0, 0.7, curve: Curves.easeOut));
+    _scaleAnimation = Tween<double>(begin: 0.7, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
     );
 
@@ -44,7 +44,7 @@ class _SplashScreenState extends State<SplashScreen>
     // whichever takes longer — avoids a flash if the model loads instantly.
     final results = await Future.wait([
       TfliteService.instance.loadModel(),
-      Future.delayed(const Duration(milliseconds: 1800)),
+      Future.delayed(const Duration(milliseconds: 4800)),
     ]);
 
     final modelLoaded = results.first as bool;
@@ -74,40 +74,31 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.primaryGreen,
+      backgroundColor: const Color.fromARGB(255, 254, 253, 253), // deep green
       body: Center(
         child: FadeTransition(
-          opacity: _fade,
+          opacity: _fadeAnimation,
           child: ScaleTransition(
-            scale: _scale,
+            scale: _scaleAnimation,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 110,
-                  height: 110,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Icon(Icons.eco_rounded, size: 48, color: AppColors.leafGreen),
-                      Positioned(
-                        bottom: 18,
-                        right: 18,
-                        child: Icon(Icons.search_rounded, size: 26, color: AppColors.tomatoOrange),
-                      ),
-                    ],
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(100),
+                  child: Image.asset(
+                    'assets/images/happy.png',
+                    width: 120,
                   ),
                 ),
-                const SizedBox(height: AppConstants.spaceLg),
-                Text(AppConstants.appName, style: AppTextStyles.brandTitle),
-                const SizedBox(height: AppConstants.spaceSm),
-                Text(
-                  AppConstants.appTagline,
-                  style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDark.withValues(alpha: 0.75)),
+                const SizedBox(height: 16),
+                const Text(
+                  'Tomatic',
+                  style: TextStyle(
+                    fontFamily: 'Fraunces',
+                    fontSize: 32,
+                    fontWeight: FontWeight.w600,
+                    color: Color.fromARGB(255, 80, 10, 10),
+                  ),
                 ),
               ],
             ),
