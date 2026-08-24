@@ -6,10 +6,16 @@ import '../widgets/app_buttons.dart';
 import 'home_screen.dart';
 
 class _OnboardPage {
-  final IconData icon;
+  final IconData? icon;
+  final String? imagePath;
   final String title;
   final String description;
-  const _OnboardPage({required this.icon, required this.title, required this.description});
+  const _OnboardPage({
+    this.icon,
+    this.imagePath,
+    required this.title,
+    required this.description,
+  });
 }
 
 /// Introduces the app in 3 short swipeable pages before dropping the user
@@ -27,19 +33,22 @@ class _LandingScreenState extends State<LandingScreen> {
 
   final List<_OnboardPage> _pages = const [
     _OnboardPage(
-      icon: Icons.camera_alt_rounded,
+      imagePath: 'assets/images/Camera.png',
+      icon: Icons.camera_alt_outlined,
       title: 'Snap a photo of any leaf',
       description:
           'Use your camera or pick an existing photo of a tomato plant leaf to get started.',
     ),
     _OnboardPage(
-      icon: Icons.psychology_alt_rounded,
+      imagePath: 'assets/images/AI.png',
+      icon: Icons.smart_toy_outlined,
       title: 'On-device AI detection',
       description:
           'A lightweight model analyzes the leaf right on your phone — fast, and works offline.',
     ),
     _OnboardPage(
-      icon: Icons.fact_check_rounded,
+      imagePath: 'assets/images/result.png',
+      icon: Icons.check_circle_outline_rounded,
       title: 'Get a clear diagnosis',
       description:
           'See the likely disease along with its symptoms, cause, and how to manage it.',
@@ -79,7 +88,9 @@ class _LandingScreenState extends State<LandingScreen> {
                 padding: const EdgeInsets.all(AppConstants.spaceMd),
                 child: TextButton(
                   onPressed: _skip,
-                  child: Text('Skip', style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                  child: Text('Skip',
+                      style: AppTextStyles.bodyMedium
+                          .copyWith(fontWeight: FontWeight.w600)),
                 ),
               ),
             ),
@@ -91,7 +102,8 @@ class _LandingScreenState extends State<LandingScreen> {
                 itemBuilder: (context, i) {
                   final page = _pages[i];
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppConstants.spaceXl),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppConstants.spaceXl),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -102,12 +114,20 @@ class _LandingScreenState extends State<LandingScreen> {
                             color: AppColors.mintGreen,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(page.icon, size: 56, color: AppColors.primaryGreen),
+                          child: page.imagePath != null
+                              ? Image.asset(page.imagePath!,
+                                  fit: BoxFit.contain)
+                              : Icon(page.icon,
+                                  size: 56, color: AppColors.primaryGreen),
                         ),
                         const SizedBox(height: AppConstants.spaceXl),
-                        Text(page.title, style: AppTextStyles.h1, textAlign: TextAlign.center),
+                        Text(page.title,
+                            style: AppTextStyles.h1,
+                            textAlign: TextAlign.center),
                         const SizedBox(height: AppConstants.spaceSm),
-                        Text(page.description, style: AppTextStyles.bodyLarge, textAlign: TextAlign.center),
+                        Text(page.description,
+                            style: AppTextStyles.bodyLarge,
+                            textAlign: TextAlign.center),
                       ],
                     ),
                   );

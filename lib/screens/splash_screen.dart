@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-// import '../core/constants/app_colors.dart';
+import '../core/constants/app_colors.dart';
 // import '../core/constants/app_constants.dart';
 // import '../core/constants/app_text_styles.dart';
 import '../services/tflite_service.dart';
@@ -74,7 +74,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 254, 253, 253), // deep green
+      backgroundColor: AppColors.background,
       body: Center(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -97,7 +97,7 @@ class _SplashScreenState extends State<SplashScreen>
                     fontFamily: 'Fraunces',
                     fontSize: 32,
                     fontWeight: FontWeight.w600,
-                    color: Color.fromARGB(255, 80, 10, 10),
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ],
