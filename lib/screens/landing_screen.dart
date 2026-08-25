@@ -3,7 +3,7 @@ import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_text_styles.dart';
 import '../widgets/app_buttons.dart';
-import 'home_screen.dart';
+import 'navigation.dart';
 
 class _OnboardPage {
   final IconData? icon;
@@ -19,7 +19,7 @@ class _OnboardPage {
 }
 
 /// Introduces the app in 3 short swipeable pages before dropping the user
-/// into the Home guide screen.
+/// into the Main guide screen.
 class LandingScreen extends StatefulWidget {
   const LandingScreen({super.key});
 
@@ -58,7 +58,7 @@ class _LandingScreenState extends State<LandingScreen> {
   void _next() {
     if (_index == _pages.length - 1) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => const MainScreen()),
       );
     } else {
       _pageController.nextPage(
@@ -70,7 +70,7 @@ class _LandingScreenState extends State<LandingScreen> {
 
   void _skip() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
+      MaterialPageRoute(builder: (_) => const MainScreen()),
     );
   }
 
