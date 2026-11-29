@@ -1,27 +1,30 @@
 import 'package:flutter/material.dart';
-import '../core/constants/app_colors.dart';
+
 import '../core/constants/app_constants.dart';
-import '../core/constants/app_text_styles.dart';
+import '../repositories/scan_repository.dart';
 import '../widgets/app_buttons.dart';
 import 'navigation.dart';
 
 class _OnboardPage {
-  final IconData? icon;
-  final String? imagePath;
+  final IconData icon;
+  final String imagePath;
   final String title;
   final String description;
+
   const _OnboardPage({
-    this.icon,
-    this.imagePath,
+    required this.icon,
+    required this.imagePath,
     required this.title,
     required this.description,
   });
 }
 
-/// Introduces the app in 3 short swipeable pages before dropping the user
-/// into the Main guide screen.
+/// Introduces the app in 3 swipeable Material 3 pages and persists completion
+/// so returning growers jump directly into the main workspace.
 class LandingScreen extends StatefulWidget {
-  const LandingScreen({super.key});
+  final ScanRepository? repository;
+
+  const LandingScreen({super.key, this.repository});
 
   @override
   State<LandingScreen> createState() => _LandingScreenState();
@@ -31,7 +34,7 @@ class _LandingScreenState extends State<LandingScreen> {
   final PageController _pageController = PageController();
   int _index = 0;
 
-  final List<_OnboardPage> _pages = const [
+  static const List<_OnboardPage> _pages = [
     _OnboardPage(
       imagePath: 'assets/images/Camera.png',
       icon: Icons.camera_alt_outlined,
@@ -44,38 +47,47 @@ class _LandingScreenState extends State<LandingScreen> {
       icon: Icons.smart_toy_outlined,
       title: 'On-device AI detection',
       description:
-          'A lightweight model analyzes the leaf right on your phone — fast, and works offline.',
+          'A lightweight model analyzes the leaf right on your phone — fast, private, and offline.',
     ),
     _OnboardPage(
       imagePath: 'assets/images/result.png',
-      icon: Icons.check_circle_outline_rounded,
-      title: 'Get a clear diagnosis',
+      icon: Icons.history_rounded,
+      title: 'Track & manage over time',
       description:
-          'See the likely disease along with its symptoms, cause, and how to manage it.',
+          'Save diagnoses locally with plant tags and field notes to monitor recovery across seasons.',
     ),
   ];
 
+  Future<void> _finishOnboarding() async {
+    final repo = widget.repository ?? ScanRepository.instance;
+    await repo.setOnboardingCompleted(true);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => MainScreen(repository: repo)),
+    );
+  }
+
   void _next() {
     if (_index == _pages.length - 1) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainScreen()),
-      );
+      _finishOnboarding();
     } else {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOut,
+        curve: Curves.easeOutCubic,
       );
     }
   }
 
-  void _skip() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainScreen()),
-    );
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final isLast = _index == _pages.length - 1;
 
     return Scaffold(
@@ -87,10 +99,8 @@ class _LandingScreenState extends State<LandingScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(AppConstants.spaceMd),
                 child: TextButton(
-                  onPressed: _skip,
-                  child: Text('Skip',
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(fontWeight: FontWeight.w600)),
+                  onPressed: _finishOnboarding,
+                  child: const Text('Skip'),
                 ),
               ),
             ),
@@ -103,31 +113,43 @@ class _LandingScreenState extends State<LandingScreen> {
                   final page = _pages[i];
                   return Padding(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: AppConstants.spaceXl),
+                      horizontal: AppConstants.spaceXl,
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          width: 140,
-                          height: 140,
-                          decoration: const BoxDecoration(
-                            color: AppColors.mintGreen,
+                          width: 156,
+                          height: 156,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: scheme.primaryContainer,
                             shape: BoxShape.circle,
                           ),
-                          child: page.imagePath != null
-                              ? Image.asset(page.imagePath!,
-                                  fit: BoxFit.contain)
-                              : Icon(page.icon,
-                                  size: 56, color: AppColors.primaryGreen),
+                          child: Image.asset(
+                            page.imagePath,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Icon(
+                              page.icon,
+                              size: 56,
+                              color: scheme.onPrimaryContainer,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: AppConstants.spaceXl),
-                        Text(page.title,
-                            style: AppTextStyles.h1,
-                            textAlign: TextAlign.center),
+                        Text(
+                          page.title,
+                          style: theme.textTheme.headlineMedium,
+                          textAlign: TextAlign.center,
+                        ),
                         const SizedBox(height: AppConstants.spaceSm),
-                        Text(page.description,
-                            style: AppTextStyles.bodyLarge,
-                            textAlign: TextAlign.center),
+                        Text(
+                          page.description,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                       ],
                     ),
                   );
@@ -141,10 +163,10 @@ class _LandingScreenState extends State<LandingScreen> {
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: active ? 22 : 8,
+                  width: active ? 24 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: active ? AppColors.primaryGreen : AppColors.divider,
+                    color: active ? scheme.primary : scheme.outlineVariant,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 );

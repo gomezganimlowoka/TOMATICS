@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:tflite_flutter/tflite_flutter.dart';
@@ -7,9 +8,65 @@ import 'package:tflite_flutter/tflite_flutter.dart';
 import '../core/constants/app_constants.dart';
 import '../models/prediction_result.dart';
 
-/// Thin wrapper around tflite_flutter so the rest of the app never talks to
-/// the interpreter directly. Keeping this isolated makes it easy to swap in a
-/// different inference package later without touching UI code.
+class _PreprocessRequest {
+  final Uint8List bytes;
+  final int width;
+  final int height;
+  final bool isQuantizedUint8;
+
+  const _PreprocessRequest({
+    required this.bytes,
+    required this.width,
+    required this.height,
+    required this.isQuantizedUint8,
+  });
+}
+
+/// Runs image decoding and resizing in a background isolate so UI animations
+/// stay smooth while preparing the input tensor.
+Object? _preprocessImage(_PreprocessRequest request) {
+  final decoded = img.decodeImage(request.bytes);
+  if (decoded == null) return null;
+
+  final baked = img.bakeOrientation(decoded);
+  final resized = img.copyResize(
+    baked,
+    width: request.width,
+    height: request.height,
+    interpolation: img.Interpolation.linear,
+  );
+
+  if (request.isQuantizedUint8) {
+    return List.generate(
+      resized.height,
+      (y) => List.generate(
+        resized.width,
+        (x) {
+          final pixel = resized.getPixel(x, y);
+          return [
+            pixel.r.toInt().clamp(0, 255),
+            pixel.g.toInt().clamp(0, 255),
+            pixel.b.toInt().clamp(0, 255),
+          ];
+        },
+      ),
+    );
+  }
+
+  return List.generate(
+    resized.height,
+    (y) => List.generate(
+      resized.width,
+      (x) {
+        final pixel = resized.getPixel(x, y);
+        return [pixel.r / 255.0, pixel.g / 255.0, pixel.b / 255.0];
+      },
+    ),
+  );
+}
+
+/// Thin wrapper around `tflite_flutter` so the rest of the app never talks to
+/// the interpreter directly.
 class TfliteService {
   TfliteService._internal();
   static final TfliteService instance = TfliteService._internal();
@@ -22,22 +79,14 @@ class TfliteService {
   bool _isModelLoaded = false;
   bool get isModelLoaded => _isModelLoaded;
 
-  /// Loads the bundled MobileNetV2 model + labels. Call once, e.g. from the
-  /// splash screen, before the Prediction screen tries to run inference.
+  List<String> get labels => List.unmodifiable(_labels);
+
+  /// Loads the bundled MobileNetV2 model and class labels. Safe to call
+  /// multiple times; returns `true` when ready.
   Future<bool> loadModel() async {
     if (_isModelLoaded) return true;
     try {
-      final options = InterpreterOptions()
-        ..threads = AppConstants.numThreads;
-
-      if (Platform.isAndroid) {
-        options.addDelegate(XNNPackDelegate());
-      } else if (Platform.isIOS) {
-        options.addDelegate(GpuDelegate());
-      }
-
-      _interpreter =
-          await Interpreter.fromAsset(AppConstants.modelPath, options: options);
+      _interpreter = await _createInterpreterWithFallback();
       _inputTensor = _interpreter!.getInputTensors().first;
       _outputTensor = _interpreter!.getOutputTensors().first;
 
@@ -50,57 +99,85 @@ class TfliteService {
 
       _isModelLoaded = true;
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('TfliteService.loadModel error: $e');
       _isModelLoaded = false;
       return false;
     }
   }
 
-  /// Runs inference on [imageFile] and returns predictions sorted by
-  /// confidence, highest first. Returns an empty list if the model failed
-  /// to produce a result.
+  Future<Interpreter> _createInterpreterWithFallback() async {
+    final options = InterpreterOptions()..threads = AppConstants.numThreads;
+    try {
+      if (Platform.isAndroid) {
+        options.addDelegate(XNNPackDelegate());
+      } else if (Platform.isIOS) {
+        options.addDelegate(GpuDelegate());
+      }
+      return await Interpreter.fromAsset(
+        AppConstants.modelPath,
+        options: options,
+      );
+    } catch (_) {
+      // Fall back to standard CPU interpreter if a hardware delegate fails.
+      final fallbackOptions = InterpreterOptions()
+        ..threads = AppConstants.numThreads;
+      return Interpreter.fromAsset(
+        AppConstants.modelPath,
+        options: fallbackOptions,
+      );
+    }
+  }
+
+  /// Runs inference on [imageFile] and returns top-N predictions sorted by
+  /// descending confidence. Returns an empty list if inference fails.
   Future<List<PredictionResult>> classifyImage(File imageFile) async {
     if (!_isModelLoaded) {
       final loaded = await loadModel();
-      if (!loaded) return [];
+      if (!loaded) return const [];
     }
 
     final bytes = await imageFile.readAsBytes();
-    final decoded = img.decodeImage(bytes);
-    if (decoded == null) return [];
+    final inputShape = _inputTensor.shape;
+    final inputHeight =
+        inputShape.length >= 3 ? inputShape[1] : AppConstants.inputSize;
+    final inputWidth =
+        inputShape.length >= 3 ? inputShape[2] : AppConstants.inputSize;
+    final isUint8 = _inputTensor.type == TensorType.uint8;
 
-    final inputHeight = _inputTensor.shape[1];
-    final inputWidth = _inputTensor.shape[2];
-    final resized = img.copyResize(
-      decoded,
-      width: inputWidth,
-      height: inputHeight,
-    );
-
-    final imageMatrix = List.generate(
-      resized.height,
-      (y) => List.generate(
-        resized.width,
-        (x) {
-          final pixel = resized.getPixel(x, y);
-          return [pixel.r / 255.0, pixel.g / 255.0, pixel.b / 255.0];
-        },
+    final imageMatrix = await compute(
+      _preprocessImage,
+      _PreprocessRequest(
+        bytes: bytes,
+        width: inputWidth,
+        height: inputHeight,
+        isQuantizedUint8: isUint8,
       ),
     );
+    if (imageMatrix == null) return const [];
 
     final outputSize = _outputTensor.shape.last;
-    final output = [List<double>.filled(outputSize, 0.0)];
+    final isOutputUint8 = _outputTensor.type == TensorType.uint8;
 
-    _interpreter!.run([imageMatrix], output);
+    final List<double> scores;
+    if (isOutputUint8) {
+      final output = [List<int>.filled(outputSize, 0)];
+      _interpreter!.run([imageMatrix], output);
+      scores = output.first.map((v) => v / 255.0).toList();
+    } else {
+      final output = [List<double>.filled(outputSize, 0.0)];
+      _interpreter!.run([imageMatrix], output);
+      scores = output.first;
+    }
 
-    final scores = output.first;
-    final labelCount = _labels.length < scores.length ? _labels.length : scores.length;
+    final labelCount =
+        _labels.length < scores.length ? _labels.length : scores.length;
 
     final results = List<PredictionResult>.generate(
       labelCount,
       (index) => PredictionResult(
         label: _labels[index],
-        confidence: scores[index],
+        confidence: scores[index].clamp(0.0, 1.0).toDouble(),
       ),
     );
 

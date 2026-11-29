@@ -1,31 +1,263 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
-import '../core/constants/app_text_styles.dart';
 import '../models/disease_info.dart';
 import '../models/prediction_result.dart';
+import '../models/scan_record.dart';
+import '../repositories/scan_repository.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/section_card.dart';
-import 'prediction_screen.dart';
+import '../widgets/status_badge.dart';
 
-/// Displays the top prediction with its confidence, plus symptoms, cause
-/// and management guidance — mirrors the sectioned layout from the
-/// reference design (image + name, then Symptoms / Cause / Management).
-class ResultsScreen extends StatelessWidget {
-  final File image;
-  final List<PredictionResult> results;
+/// Displays the AI diagnosis, confidence breakdown, disease guidance, and
+/// locally saved plant tag / notes for either a persisted [ScanRecord] or a
+/// fresh unsaved scan.
+class ResultsScreen extends StatefulWidget {
+  final ScanRecord? record;
+  final File? image;
+  final List<PredictionResult>? results;
+  final String? initialPlantName;
+  final ScanRepository? repository;
 
-  const ResultsScreen({super.key, required this.image, required this.results});
+  const ResultsScreen.fromRecord({
+    super.key,
+    required ScanRecord this.record,
+    this.repository,
+  })  : image = null,
+        results = null,
+        initialPlantName = null;
+
+  const ResultsScreen.unsaved({
+    super.key,
+    required File this.image,
+    required List<PredictionResult> this.results,
+    this.initialPlantName,
+    this.repository,
+  }) : record = null;
+
+  @override
+  State<ResultsScreen> createState() => _ResultsScreenState();
+}
+
+class _ResultsScreenState extends State<ResultsScreen> {
+  ScanRecord? _savedRecord;
+  bool _saving = false;
+
+  ScanRepository get _repo => widget.repository ?? ScanRepository.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _savedRecord = widget.record;
+  }
+
+  List<PredictionResult> get _predictions =>
+      _savedRecord?.predictions ?? widget.results ?? const [];
+
+  String? get _imagePath => _savedRecord?.imagePath ?? widget.image?.path;
+
+  Future<void> _saveCurrentScan() async {
+    if (_savedRecord != null || widget.image == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      final saved = await _repo.saveScan(
+        imageFile: widget.image!,
+        predictions: _predictions,
+        plantName: widget.initialPlantName,
+      );
+      if (!mounted) return;
+      setState(() => _savedRecord = saved);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Scan saved to local history')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _toggleBookmark() async {
+    final record = _savedRecord;
+    if (record == null) return;
+    final updated = await _repo.updateScanDetails(
+      id: record.id,
+      isBookmarked: !record.isBookmarked,
+    );
+    if (mounted) setState(() => _savedRecord = updated);
+  }
+
+  Future<void> _toggleResolved() async {
+    final record = _savedRecord;
+    if (record == null) return;
+    final updated = await _repo.updateScanDetails(
+      id: record.id,
+      isResolved: !record.isResolved,
+    );
+    if (mounted) setState(() => _savedRecord = updated);
+  }
+
+  Future<void> _editMetadata() async {
+    final record = _savedRecord;
+    if (record == null) return;
+
+    final plantController = TextEditingController(text: record.plantName ?? '');
+    final notesController = TextEditingController(text: record.notes ?? '');
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset + 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Edit Scan Details',
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: plantController,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Plant / Plot label',
+                  hintText: 'e.g. Greenhouse Row 2',
+                  prefixIcon: Icon(Icons.yard_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notesController,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Field notes & treatments',
+                  hintText: 'e.g. Pruned lower leaves and applied copper spray',
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: 'Save Changes',
+                icon: Icons.check_rounded,
+                onPressed: () => Navigator.pop(sheetContext, true),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (saved == true && mounted) {
+      final updated = await _repo.updateScanDetails(
+        id: record.id,
+        plantName: plantController.text,
+        notes: notesController.text,
+      );
+      if (mounted) {
+        setState(() => _savedRecord = updated);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Scan notes updated')),
+        );
+      }
+    }
+
+    plantController.dispose();
+    notesController.dispose();
+  }
+
+  Future<void> _confirmDelete() async {
+    final record = _savedRecord;
+    if (record == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete scan?'),
+        content: const Text(
+          'This removes the diagnosis record and its saved photo from this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      await _repo.deleteScan(record.id);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Scan deleted from history')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final top = results.first;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final predictions = _predictions;
+    final top = predictions.isNotEmpty
+        ? predictions.first
+        : const PredictionResult(label: 'Unknown', confidence: 0.0);
     final info = DiseaseCatalog.byLabel(top.label);
-    final isLowConfidence = top.confidence < AppConstants.confidenceThreshold;
+    final isLowConfidence =
+        info.isUnknown || top.confidence < AppConstants.confidenceThreshold;
+
+    final saved = _savedRecord;
+    final plantLabel = saved?.plantName ?? widget.initialPlantName;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Results')),
+      appBar: AppBar(
+        title: const Text('Diagnosis'),
+        actions: [
+          if (saved != null) ...[
+            IconButton(
+              tooltip: saved.isBookmarked ? 'Remove bookmark' : 'Bookmark scan',
+              onPressed: _toggleBookmark,
+              icon: Icon(
+                saved.isBookmarked
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
+                color: saved.isBookmarked ? scheme.secondary : null,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Edit plant label & notes',
+              onPressed: _editMetadata,
+              icon: const Icon(Icons.edit_note_rounded),
+            ),
+            IconButton(
+              tooltip: 'Delete scan',
+              onPressed: _confirmDelete,
+              icon: const Icon(Icons.delete_outline_rounded),
+            ),
+          ] else
+            TextButton.icon(
+              onPressed: _saving ? null : _saveCurrentScan,
+              icon: const Icon(Icons.bookmark_add_outlined),
+              label: const Text('Save'),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -37,47 +269,106 @@ class ResultsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-                child: Image.file(
-                  image,
-                  width: double.infinity,
-                  height: 220,
-                  fit: BoxFit.cover,
+              _HeroLeafImage(imagePath: _imagePath, icon: info.icon),
+              const SizedBox(height: AppConstants.spaceMd),
+
+              if (saved != null || (plantLabel != null && plantLabel.isNotEmpty))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      if (saved != null)
+                        Chip(
+                          avatar: const Icon(Icons.schedule_rounded, size: 16),
+                          label: Text(
+                            DateFormat('MMM d, y • HH:mm')
+                                .format(saved.createdAt),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      if (plantLabel != null && plantLabel.isNotEmpty)
+                        Chip(
+                          avatar: const Icon(Icons.yard_outlined, size: 16),
+                          label: Text(plantLabel),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppConstants.spaceLg),
 
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(
-                      info.isHealthy ? 'Healthy Leaf' : info.displayName,
-                      style: AppTextStyles.h1,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(info.displayName, style: theme.textTheme.headlineMedium),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${info.category.label} • ${info.pathogen}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                     ),
                   ),
-                  _ConfidenceBadge(confidence: top.confidence),
+                  const SizedBox(width: 8),
+                  StatusBadge.confidence(top.confidence),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  StatusBadge.severity(info.severity),
+                  if (saved != null && !info.isHealthy && !info.isUnknown)
+                    FilterChip(
+                      selected: saved.isResolved,
+                      label: Text(
+                        saved.isResolved ? 'Marked Resolved' : 'Mark Resolved',
+                      ),
+                      avatar: Icon(
+                        saved.isResolved
+                            ? Icons.task_alt_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        size: 16,
+                      ),
+                      onSelected: (_) => _toggleResolved(),
+                    ),
                 ],
               ),
 
               if (isLowConfidence) ...[
-                const SizedBox(height: AppConstants.spaceSm),
+                const SizedBox(height: AppConstants.spaceMd),
                 Container(
-                  padding: const EdgeInsets.all(AppConstants.spaceSm),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                    color: AppColors.warning.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                    border: Border.all(
+                      color: AppColors.warning.withValues(alpha: 0.35),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.warning),
-                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        size: 20,
+                        color: AppColors.warning,
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Confidence is below ${(AppConstants.confidenceThreshold * 100).toInt()}%. '
-                          'Try a clearer, closer photo for a more reliable result.',
-                          style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary),
+                          info.isUnknown
+                              ? 'The model could not confidently recognize a tomato leaf condition. Try retaking the photo in bright daylight.'
+                              : 'Confidence is below ${(AppConstants.confidenceThreshold * 100).toInt()}%. Try a closer, sharper photo for higher certainty.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
                         ),
                       ),
                     ],
@@ -85,44 +376,151 @@ class ResultsScreen extends StatelessWidget {
                 ),
               ],
 
+              if (saved != null) ...[
+                const SizedBox(height: AppConstants.spaceMd),
+                Card(
+                  color: scheme.surfaceContainerLow,
+                  child: ListTile(
+                    leading: Icon(Icons.notes_rounded, color: scheme.primary),
+                    title: Text(
+                      saved.notes != null && saved.notes!.isNotEmpty
+                          ? saved.notes!
+                          : 'Add field notes or treatment log',
+                      style: saved.notes != null && saved.notes!.isNotEmpty
+                          ? theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurface,
+                            )
+                          : theme.textTheme.bodyMedium,
+                    ),
+                    trailing: TextButton(
+                      onPressed: _editMetadata,
+                      child: Text(
+                        saved.notes != null && saved.notes!.isNotEmpty
+                            ? 'Edit'
+                            : 'Add',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+
               const SizedBox(height: AppConstants.spaceLg),
 
               if (!info.isHealthy) ...[
-                SectionCard(title: 'Symptoms', icon: Icons.visibility_rounded, content: info.symptoms),
-                SectionCard(title: 'Cause', icon: Icons.biotech_rounded, content: info.cause),
-                SectionCard(title: 'Management', icon: Icons.medical_services_rounded, content: info.management),
+                SectionCard(
+                  title: 'Symptoms',
+                  icon: Icons.visibility_rounded,
+                  content: info.symptoms,
+                ),
+                SectionCard(
+                  title: 'Cause',
+                  icon: Icons.biotech_rounded,
+                  content: info.cause,
+                ),
+                SectionCard(
+                  title: 'Management',
+                  icon: Icons.medical_services_rounded,
+                  content: info.management,
+                ),
+                SectionCard(
+                  title: 'Prevention',
+                  icon: Icons.shield_outlined,
+                  content: info.prevention,
+                ),
               ] else ...[
-                SectionCard(title: 'Notes', icon: Icons.check_circle_rounded, content: info.symptoms),
-                SectionCard(title: 'Upkeep', icon: Icons.eco_rounded, content: info.management),
+                SectionCard(
+                  title: 'Leaf Observation',
+                  icon: Icons.check_circle_rounded,
+                  accentColor: AppColors.success,
+                  content: info.symptoms,
+                ),
+                SectionCard(
+                  title: 'Recommended Upkeep',
+                  icon: Icons.eco_rounded,
+                  accentColor: AppColors.success,
+                  content: info.management,
+                ),
+                SectionCard(
+                  title: 'Prevention',
+                  icon: Icons.shield_outlined,
+                  accentColor: AppColors.success,
+                  content: info.prevention,
+                ),
               ],
 
-              if (results.length > 1) ...[
+              if (predictions.length > 1) ...[
                 const SizedBox(height: AppConstants.spaceSm),
-                Text('Other possibilities', style: AppTextStyles.sectionHeading),
-                const SizedBox(height: AppConstants.spaceSm),
-                ...results.skip(1).take(3).map((r) {
-                  final altInfo = DiseaseCatalog.byLabel(r.label);
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppConstants.spaceMd),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Text(altInfo.displayName, style: AppTextStyles.bodyMedium)),
-                        Text('${(r.confidence * 100).toStringAsFixed(0)}%', style: AppTextStyles.bodySmall),
+                        Text(
+                          'MODEL CONFIDENCE BREAKDOWN',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: scheme.primary,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        ...predictions.take(4).map((p) {
+                          final altInfo = DiseaseCatalog.byLabel(p.label);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        altInfo.displayName,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(color: scheme.onSurface),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${(p.confidence * 100).toStringAsFixed(1)}%',
+                                      style: theme.textTheme.labelMedium,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: p.confidence.clamp(0.0, 1.0),
+                                    minHeight: 6,
+                                    backgroundColor: scheme.surfaceContainerHigh,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
                       ],
                     ),
-                  );
-                }),
+                  ),
+                ),
               ],
 
-              const SizedBox(height: AppConstants.spaceXl),
-              PrimaryButton(
-                label: 'Scan Another Leaf',
-                icon: Icons.refresh_rounded,
-                onPressed: () {
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (_) => const PredictionScreen()),
-                  );
-                },
+              const SizedBox(height: AppConstants.spaceLg),
+              if (saved == null) ...[
+                PrimaryButton(
+                  label: 'Save to Local History',
+                  icon: Icons.bookmark_add_rounded,
+                  loading: _saving,
+                  onPressed: _saveCurrentScan,
+                ),
+                const SizedBox(height: 12),
+              ],
+              SecondaryButton(
+                label: 'Back',
+                icon: Icons.arrow_back_rounded,
+                onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ),
@@ -132,22 +530,55 @@ class ResultsScreen extends StatelessWidget {
   }
 }
 
-class _ConfidenceBadge extends StatelessWidget {
-  final double confidence;
-  const _ConfidenceBadge({required this.confidence});
+class _HeroLeafImage extends StatelessWidget {
+  final String? imagePath;
+  final IconData icon;
+
+  const _HeroLeafImage({required this.imagePath, required this.icon});
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.confidenceColor(confidence);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+    final scheme = Theme.of(context).colorScheme;
+    final path = imagePath;
+    final file = path != null && path.isNotEmpty ? File(path) : null;
+    final exists = file != null && file.existsSync();
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+      child: Container(
+        width: double.infinity,
+        height: 220,
+        color: scheme.surfaceContainer,
+        child: exists
+            ? Image.file(
+                file,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _MissingImagePlaceholder(icon: icon),
+              )
+            : _MissingImagePlaceholder(icon: icon),
       ),
-      child: Text(
-        '${(confidence * 100).toStringAsFixed(0)}%',
-        style: AppTextStyles.bodySmall.copyWith(color: color, fontWeight: FontWeight.w700),
+    );
+  }
+}
+
+class _MissingImagePlaceholder extends StatelessWidget {
+  final IconData icon;
+  const _MissingImagePlaceholder({required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 42, color: scheme.primary),
+          const SizedBox(height: 6),
+          Text(
+            'Image preview unavailable',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
       ),
     );
   }

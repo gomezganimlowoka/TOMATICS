@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import '../core/constants/app_colors.dart';
-import '../core/constants/app_text_styles.dart';
 
-/// Filled brand button. Use for the single primary action on a screen
-/// (e.g. "Get Started", "Analyze Leaf").
+/// Material 3 filled primary CTA button.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -20,33 +17,39 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
+    final scheme = Theme.of(context).colorScheme;
+    return FilledButton(
       onPressed: loading ? null : onPressed,
       child: loading
-          ? const SizedBox(
-              height: 22,
-              width: 22,
+          ? SizedBox(
+              height: 20,
+              width: 20,
               child: CircularProgressIndicator(
                 strokeWidth: 2.4,
-                color: AppColors.textOnDark,
+                color: scheme.onPrimary,
               ),
             )
           : Row(
               mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 20, color: AppColors.textOnDark),
+                  Icon(icon, size: 20),
                   const SizedBox(width: 8),
                 ],
-                Text(label, style: AppTextStyles.button),
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
     );
   }
 }
 
-/// Outlined secondary button. Use for lower-priority actions like
-/// "Choose from Gallery" alongside a primary "Take Photo" button.
+/// Material 3 outlined secondary button for alternative actions.
 class SecondaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -65,12 +68,18 @@ class SecondaryButton extends StatelessWidget {
       onPressed: onPressed,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 20, color: AppColors.primaryGreen),
+            Icon(icon, size: 20),
             const SizedBox(width: 8),
           ],
-          Text(label, style: AppTextStyles.button.copyWith(color: AppColors.primaryGreen)),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

@@ -1,96 +1,318 @@
 import 'package:flutter/material.dart';
+
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
-import '../core/constants/app_text_styles.dart';
+import '../repositories/scan_repository.dart';
 import '../widgets/app_buttons.dart';
+import '../widgets/scan_record_card.dart';
 import '../widgets/tip_tile.dart';
-import 'prediction_screen.dart';
+import 'results_screen.dart';
 
-/// Guides the user on how to capture a good photo before they run a
-/// prediction — lighting, framing, background, etc.
+/// Material 3 Home dashboard combining quick scan launch, local field stats,
+/// recent saved scans, and leaf photography guidance.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final ScanRepository? repository;
+  final ValueChanged<int>? onNavigateToTab;
+
+  const HomeScreen({
+    super.key,
+    this.repository,
+    this.onNavigateToTab,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final repo = repository ?? ScanRepository.instance;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: const Text(AppConstants.appName)),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppConstants.spaceLg,
-            AppConstants.spaceSm,
-            AppConstants.spaceLg,
-            AppConstants.spaceXl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Get the best results', style: AppTextStyles.h1),
-              const SizedBox(height: 6),
-              Text(
-                'A few tips before you scan a leaf — these make a real '
-                'difference in detection accuracy.',
-                style: AppTextStyles.bodyMedium,
+      appBar: AppBar(
+        title: Row(
+          children: [
+            ClipOval(
+              child: Image.asset(
+                'assets/images/happy.png',
+                width: 30,
+                height: 30,
+                fit: BoxFit.cover,
               ),
-              const SizedBox(height: AppConstants.spaceLg),
+            ),
+            const SizedBox(width: 10),
+            const Text(AppConstants.appName),
+          ],
+        ),
+      ),
+      body: ListenableBuilder(
+        listenable: repo,
+        builder: (context, _) {
+          final stats = repo.stats;
+          final recent = repo.recentScans;
 
-              const TipTile(
-                icon: Icons.wb_sunny_rounded,
-                title: 'Use natural light',
-                description: 'Photograph in daylight or bright indoor light. Avoid deep shadows or flash glare.',
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppConstants.spaceLg,
+                AppConstants.spaceSm,
+                AppConstants.spaceLg,
+                AppConstants.spaceXl,
               ),
-              const SizedBox(height: AppConstants.spaceMd),
-              const TipTile(
-                icon: Icons.center_focus_strong_rounded,
-                title: 'Fill the frame with one leaf',
-                description: 'Get close enough that a single leaf takes up most of the photo, in sharp focus.',
-              ),
-              const SizedBox(height: AppConstants.spaceMd),
-              const TipTile(
-                icon: Icons.crop_square_rounded,
-                title: 'Use a plain background',
-                description: 'Hold the leaf against soil, a table, or your hand rather than a busy background.',
-              ),
-              const SizedBox(height: AppConstants.spaceMd),
-              const TipTile(
-                icon: Icons.grain_rounded,
-                title: 'Show the affected area clearly',
-                description: 'If you see spots or discoloration, center the photo on that part of the leaf.',
-              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _HeroScanBanner(
+                    onStartScan: () => onNavigateToTab?.call(1),
+                  ),
+                  const SizedBox(height: AppConstants.spaceLg),
 
-              const SizedBox(height: AppConstants.spaceXl),
-              Container(
-                padding: const EdgeInsets.all(AppConstants.spaceMd),
-                decoration: BoxDecoration(
-                  color: AppColors.mintGreen,
-                  borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.info_outline_rounded, color: AppColors.primaryGreen),
-                    const SizedBox(width: AppConstants.spaceSm),
-                    Expanded(
-                      child: Text(
-                        'Detection runs entirely on your device — no internet connection needed.',
-                        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.primaryGreen),
+                  // Local field summary
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Field Summary',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      if (stats.totalScans > 0)
+                        TextButton(
+                          onPressed: () => onNavigateToTab?.call(2),
+                          child: const Text('View history'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppConstants.spaceSm),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _StatTile(
+                          label: 'Total Scans',
+                          value: '${stats.totalScans}',
+                          icon: Icons.analytics_outlined,
+                          color: scheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _StatTile(
+                          label: 'Healthy',
+                          value: '${stats.healthyCount}',
+                          icon: Icons.eco_outlined,
+                          color: AppColors.success,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _StatTile(
+                          label: 'Active Issues',
+                          value: '${stats.activeIssueCount}',
+                          icon: Icons.warning_amber_rounded,
+                          color: stats.activeIssueCount > 0
+                              ? scheme.secondary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: AppConstants.spaceLg),
+
+                  if (recent.isNotEmpty) ...[
+                    Text(
+                      'Recent Scans',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: AppConstants.spaceSm),
+                    ...recent.map(
+                      (record) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: ScanRecordCard(
+                          record: record,
+                          onBookmarkToggle: () =>
+                              repo.toggleBookmark(record.id),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ResultsScreen.fromRecord(
+                                  record: record,
+                                  repository: repo,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
+                    const SizedBox(height: AppConstants.spaceMd),
+                  ] else ...[
+                    Card(
+                      color: scheme.surfaceContainerLow,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppConstants.spaceMd),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'No saved scans yet. Your diagnoses, plant tags, '
+                                'and notes are stored securely on this device.',
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppConstants.spaceLg),
                   ],
+
+                  Text(
+                    'Capture tips for best accuracy',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppConstants.spaceSm),
+                  const TipTile(
+                    icon: Icons.wb_sunny_rounded,
+                    title: 'Use natural light',
+                    description:
+                        'Photograph in daylight or bright indoor light. Avoid deep shadows or flash glare.',
+                  ),
+                  const SizedBox(height: 10),
+                  const TipTile(
+                    icon: Icons.center_focus_strong_rounded,
+                    title: 'Fill the frame with one leaf',
+                    description:
+                        'Get close enough that a single leaf takes up most of the photo, in sharp focus.',
+                  ),
+                  const SizedBox(height: 10),
+                  const TipTile(
+                    icon: Icons.crop_square_rounded,
+                    title: 'Use a plain background',
+                    description:
+                        'Hold the leaf against soil, a table, or your hand rather than a busy background.',
+                  ),
+                  const SizedBox(height: 10),
+                  const TipTile(
+                    icon: Icons.grain_rounded,
+                    title: 'Center the affected area',
+                    description:
+                        'If you see spots or discoloration, keep that region sharp and centered.',
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _HeroScanBanner extends StatelessWidget {
+  final VoidCallback onStartScan;
+
+  const _HeroScanBanner({required this.onStartScan});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Card(
+      color: scheme.primaryContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppConstants.spaceLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.offline_bolt_rounded,
+                  size: 18,
+                  color: scheme.onPrimaryContainer,
                 ),
+                const SizedBox(width: 6),
+                Text(
+                  'ON-DEVICE AI • WORKS OFFLINE',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onPrimaryContainer,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Check your tomato crop in seconds',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: scheme.onPrimaryContainer,
               ),
-              const SizedBox(height: AppConstants.spaceXl),
-              PrimaryButton(
-                label: 'Start Detection',
-                icon: Icons.camera_alt_rounded,
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PredictionScreen()),
-                  );
-                },
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Detect 11 leaf conditions locally and keep a private log of every plant.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onPrimaryContainer.withValues(alpha: 0.85),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            PrimaryButton(
+              label: 'Start Detection',
+              icon: Icons.camera_alt_rounded,
+              onPressed: onStartScan,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  const _StatTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: theme.textTheme.bodySmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );

@@ -1,47 +1,97 @@
-/// Structured info shown on the Results screen for a predicted class.
+import 'package:flutter/material.dart';
+
+/// Broad pathogen or health classification used for Guide filtering and badges.
+enum DiseaseCategory {
+  fungal('Fungal'),
+  bacterial('Bacterial'),
+  viral('Viral'),
+  pest('Pest'),
+  healthy('Healthy'),
+  unknown('Unclassified');
+
+  final String label;
+  const DiseaseCategory(this.label);
+}
+
+/// Action urgency shown on diagnosis and guide cards.
+enum DiseaseSeverity {
+  none('No risk'),
+  low('Low risk'),
+  moderate('Moderate'),
+  high('High risk');
+
+  final String label;
+  const DiseaseSeverity(this.label);
+}
+
+/// Structured info shown on the Results, Guide, and History screens for each
+/// model output class.
 class DiseaseInfo {
   final String label; // must match a line in assets/models/labels.txt
+  final List<String> aliases;
   final String displayName;
+  final String pathogen;
+  final DiseaseCategory category;
+  final DiseaseSeverity severity;
+  final IconData icon;
   final bool isHealthy;
+  final bool isUnknown;
   final String symptoms;
   final String cause;
   final String management;
+  final String prevention;
 
   const DiseaseInfo({
     required this.label,
+    this.aliases = const [],
     required this.displayName,
+    required this.pathogen,
+    required this.category,
+    required this.severity,
+    required this.icon,
     required this.symptoms,
     required this.cause,
     required this.management,
+    required this.prevention,
     this.isHealthy = false,
+    this.isUnknown = false,
   });
 }
 
-/// Reference data for the 10 classes the MobileNetV2 model is trained on.
-///
-/// IMPORTANT: `label` values must exactly match the strings in
-/// assets/models/labels.txt, in whatever order your model was trained with.
-/// Edit this list to match your actual class set/order.
+/// Reference data for all 12 classes in `assets/models/labels.txt`.
 class DiseaseCatalog {
   DiseaseCatalog._();
 
   static const List<DiseaseInfo> all = [
     DiseaseInfo(
-      label: 'Tomato___Bacterial_spot',
+      label: 'Bacterial spot',
+      aliases: ['Tomato___Bacterial_spot'],
       displayName: 'Bacterial Spot',
+      pathogen: 'Xanthomonas spp.',
+      category: DiseaseCategory.bacterial,
+      severity: DiseaseSeverity.moderate,
+      icon: Icons.scatter_plot_outlined,
       symptoms:
           'Small, water-soaked spots on leaves that turn dark brown with a yellow halo. '
-          'Spots may also appear on stems and fruit, sometimes merging into larger lesions.',
+          'Spots may also appear on stems and fruit, sometimes turning scabby.',
       cause:
           'Caused by Xanthomonas bacteria, spread by splashing rain, overhead irrigation, '
           'and contaminated tools or seed.',
       management:
-          'Remove and destroy infected leaves, avoid overhead watering, rotate crops yearly, '
-          'and apply a copper-based bactericide early in the season.',
+          'Remove and destroy infected leaves, avoid overhead watering, and apply a '
+          'copper-based bactericide early in the season.',
+      prevention:
+          'Use certified disease-free seed, disinfect pruning tools between plants, '
+          'and rotate away from solanaceous crops for 2–3 years.',
     ),
     DiseaseInfo(
-      label: 'Tomato___Early_blight',
+      label: 'Early blight',
+      aliases: ['Tomato___Early_blight'],
       displayName: 'Early Blight',
+      pathogen: 'Alternaria solani',
+      category: DiseaseCategory.fungal,
+      severity: DiseaseSeverity.moderate,
+      icon: Icons.spa_outlined,
       symptoms:
           'Dark brown spots with concentric rings (target-like) on older, lower leaves first, '
           'often surrounded by yellowing tissue.',
@@ -49,124 +99,252 @@ class DiseaseCatalog {
           'Caused by the fungus Alternaria solani, favored by warm, humid weather and '
           'stressed or nutrient-poor plants.',
       management:
-          'Prune lower leaves for airflow, mulch to prevent soil splash, rotate crops, and '
-          'apply a fungicide such as chlorothalonil or copper at first sign of spotting.',
+          'Prune lower infected leaves for airflow, mulch to stop soil splash, and apply '
+          'a labeled fungicide such as chlorothalonil or copper at first spotting.',
+      prevention:
+          'Space plants generously, water at the base in the morning, maintain steady '
+          'potassium and nitrogen nutrition, and rotate crops yearly.',
     ),
     DiseaseInfo(
-      label: 'Tomato___Late_blight',
+      label: 'Late blight',
+      aliases: ['Tomato___Late_blight'],
       displayName: 'Late Blight',
+      pathogen: 'Phytophthora infestans',
+      category: DiseaseCategory.fungal,
+      severity: DiseaseSeverity.high,
+      icon: Icons.water_drop_outlined,
       symptoms:
           'Large, irregular greasy-looking gray-green patches on leaves that quickly turn brown; '
           'white fuzzy growth may appear on the underside in humid conditions.',
       cause:
-          'Caused by the oomycete Phytophthora infestans, spreads rapidly in cool, wet weather.',
+          'Caused by the oomycete Phytophthora infestans; spreads rapidly in cool, wet weather '
+          'and can destroy plants within days.',
       management:
-          'Remove infected plants immediately, avoid overhead irrigation, increase spacing '
-          'for airflow, and apply a protectant fungicide before wet weather arrives.',
+          'Remove and bag heavily infected plants immediately, keep foliage dry, and apply '
+          'a protectant or systemic oomycete fungicide promptly.',
+      prevention:
+          'Plant resistant cultivars, avoid overhead watering, ensure wide spacing for '
+          'rapid drying, and eliminate volunteer tomato or potato plants.',
     ),
     DiseaseInfo(
-      label: 'Tomato___Leaf_Mold',
+      label: 'Leaf Mold',
+      aliases: ['Tomato___Leaf_Mold'],
       displayName: 'Leaf Mold',
+      pathogen: 'Passalora fulva',
+      category: DiseaseCategory.fungal,
+      severity: DiseaseSeverity.moderate,
+      icon: Icons.grain_outlined,
       symptoms:
           'Pale green or yellow patches on the upper leaf surface with olive-green to grayish '
           'velvety mold visible on the underside.',
       cause:
-          'Caused by the fungus Passalora fulva (formerly Fulvia fulva), thrives in high '
-          'humidity and poor ventilation, common in greenhouses.',
+          'Caused by the fungus Passalora fulva, thriving in high humidity (>85%) and poor '
+          'ventilation, especially in greenhouses.',
       management:
-          'Improve ventilation, reduce humidity, space plants well, remove affected leaves, '
-          'and apply a fungicide labeled for leaf mold if conditions stay humid.',
+          'Increase airflow, reduce greenhouse humidity, remove affected lower leaves, and '
+          'apply a fungicide labeled for leaf mold if conditions persist.',
+      prevention:
+          'Ventilate tunnels early in the day, avoid crowding plants, water at soil level, '
+          'and choose resistant varieties.',
     ),
     DiseaseInfo(
-      label: 'Tomato___Septoria_leaf_spot',
+      label: 'Septoria leaf spot',
+      aliases: ['Tomato___Septoria_leaf_spot'],
       displayName: 'Septoria Leaf Spot',
+      pathogen: 'Septoria lycopersici',
+      category: DiseaseCategory.fungal,
+      severity: DiseaseSeverity.moderate,
+      icon: Icons.blur_circular_outlined,
       symptoms:
-          'Numerous small, circular spots with dark borders and light gray centers, usually '
-          'starting on lower leaves and spreading upward.',
+          'Numerous small, circular spots with dark borders and light gray or tan centers, '
+          'usually starting on lower leaves and progressing upward.',
       cause:
-          'Caused by the fungus Septoria lycopersici, spread by splashing water and favored '
-          'by warm, wet conditions.',
+          'Caused by the fungus Septoria lycopersici, spread by splashing water and surviving '
+          'on infected crop debris.',
       management:
-          'Remove infected foliage, mulch soil to reduce splash, water at the base, and use '
-          'a fungicide rotation if spread continues.',
+          'Strip infected lower foliage, mulch soil to block splash, water only at the base, '
+          'and use a protectant fungicide rotation if spread continues.',
+      prevention:
+          'Remove all tomato debris after harvest, control nightshade weeds, stake plants '
+          'off the ground, and rotate beds annually.',
     ),
     DiseaseInfo(
-      label: 'Tomato___Spider_mites Two-spotted_spider_mite',
-      displayName: 'Spider Mite Damage',
+      label: 'Spider_mites Two-spotted_spider_mite',
+      aliases: ['Tomato___Spider_mites Two-spotted_spider_mite', 'Spider mites'],
+      displayName: 'Two-Spotted Spider Mite',
+      pathogen: 'Tetranychus urticae',
+      category: DiseaseCategory.pest,
+      severity: DiseaseSeverity.moderate,
+      icon: Icons.pest_control_outlined,
       symptoms:
-          'Fine yellow stippling or speckling on leaves, sometimes fine webbing on the '
-          'underside, leaves may bronze and dry out in heavy infestations.',
+          'Fine yellow stippling or speckling on leaves, fine silk webbing on undersides, '
+          'and bronzed, dry leaves under heavy infestation.',
       cause:
-          'Caused by Tetranychus urticae (two-spotted spider mite), thrives in hot, dry, '
-          'dusty conditions.',
+          'Caused by Tetranychus urticae mites, which multiply rapidly in hot, dry, dusty '
+          'conditions.',
       management:
-          'Rinse plants with a strong water spray, introduce predatory mites, avoid drought '
-          'stress, and use insecticidal soap or miticide if infestation is severe.',
+          'Rinse undersides of leaves with a firm water spray, apply insecticidal soap or '
+          'horticultural oil, or release predatory mites.',
+      prevention:
+          'Keep plants well hydrated to avoid drought stress, reduce dust near beds, and '
+          'inspect leaf undersides weekly during hot weather.',
     ),
     DiseaseInfo(
-      label: 'Tomato___Target_Spot',
+      label: 'Target Spot',
+      aliases: ['Tomato___Target_Spot'],
       displayName: 'Target Spot',
+      pathogen: 'Corynespora cassiicola',
+      category: DiseaseCategory.fungal,
+      severity: DiseaseSeverity.moderate,
+      icon: Icons.gps_fixed_outlined,
       symptoms:
-          'Brown lesions with concentric rings similar to early blight, appearing on leaves, '
-          'stems and fruit, often starting on older foliage.',
+          'Brown lesions with concentric target rings appearing on leaves, stems, and fruit, '
+          'often beginning on older shaded foliage.',
       cause:
           'Caused by the fungus Corynespora cassiicola, favored by warm temperatures and '
-          'extended leaf wetness.',
+          'prolonged leaf wetness.',
       management:
-          'Improve air circulation, avoid overhead watering, remove crop debris after harvest, '
-          'and apply a labeled fungicide at early symptom onset.',
+          'Prune crowded suckers for airflow, avoid overhead irrigation, remove fallen '
+          'leaves, and apply a labeled fungicide at early symptom onset.',
+      prevention:
+          'Maintain wide plant spacing, water early so leaves dry quickly, and clear '
+          'post-harvest debris thoroughly.',
     ),
     DiseaseInfo(
-      label: 'Tomato___Tomato_Yellow_Leaf_Curl_Virus',
+      label: 'Yellow Leaf Curl Virus',
+      aliases: ['Tomato___Tomato_Yellow_Leaf_Curl_Virus'],
       displayName: 'Yellow Leaf Curl Virus',
+      pathogen: 'TYLCV (Begomovirus)',
+      category: DiseaseCategory.viral,
+      severity: DiseaseSeverity.high,
+      icon: Icons.energy_savings_leaf_outlined,
       symptoms:
-          'Upward curling and yellowing of leaf edges, stunted growth, and reduced fruit set; '
-          'younger leaves are often smaller and distorted.',
+          'Upward cupping and yellowing of leaf edges, stunted bush-like growth, and reduced '
+          'flower and fruit set; new leaves appear small and crumpled.',
       cause:
           'A begomovirus transmitted primarily by the silverleaf whitefly (Bemisia tabaci).',
       management:
-          'Control whitefly populations with sticky traps or insecticide, remove infected '
-          'plants promptly, and use virus-resistant tomato varieties where available.',
+          'No chemical cure exists for infected plants — rogue and bag severely infected '
+          'plants early and suppress whiteflies with yellow sticky traps or insecticidal soap.',
+      prevention:
+          'Plant TYLCV-resistant varieties, use fine insect netting on nurseries, and '
+          'control weed hosts around the plot.',
     ),
     DiseaseInfo(
-      label: 'Tomato___Tomato_mosaic_virus',
+      label: 'mosaic virus',
+      aliases: ['Tomato___Tomato_mosaic_virus', 'Tomato mosaic virus'],
       displayName: 'Tomato Mosaic Virus',
+      pathogen: 'ToMV (Tobamovirus)',
+      category: DiseaseCategory.viral,
+      severity: DiseaseSeverity.high,
+      icon: Icons.grid_view_outlined,
       symptoms:
-          'Mottled light and dark green patterns on leaves, leaf distortion or fern-like '
-          'narrowing, and stunted plant growth.',
+          'Mottled light and dark green mosaic patterns on leaves, fern-like narrowing or '
+          'distortion, and reduced plant vigor.',
       cause:
-          'Caused by Tobacco mosaic virus / Tomato mosaic virus, spread by contact, tools, '
-          'hands, and infected seed.',
+          'Caused by Tomato mosaic virus, spread easily by hands, tools, clothing, and '
+          'infected seed.',
       management:
-          'Remove and destroy infected plants, disinfect tools between plants, wash hands '
-          'before handling plants, and avoid tobacco product contact with plants.',
+          'Remove and destroy infected plants without composting, wash hands with soap, and '
+          'disinfect tools using 10% skim-milk or diluted bleach solution.',
+      prevention:
+          'Source virus-indexed seed, sanitize stakes and trellises, and avoid tobacco '
+          'products before handling tomato foliage.',
     ),
     DiseaseInfo(
-      label: 'Tomato___healthy',
-      displayName: 'Healthy Plant',
-      isHealthy: true,
-      symptoms: 'No visible spots, discoloration, curling, or lesions on the leaf.',
-      cause: 'N/A — the plant shows no signs of disease or pest damage.',
+      label: 'powdery mildew',
+      aliases: ['Tomato___Powdery_mildew', 'Powdery Mildew'],
+      displayName: 'Powdery Mildew',
+      pathogen: 'Oidium neolycopersici / Leveillula taurica',
+      category: DiseaseCategory.fungal,
+      severity: DiseaseSeverity.moderate,
+      icon: Icons.blur_on_outlined,
+      symptoms:
+          'White, powdery, flour-like patches on upper leaf surfaces that gradually spread '
+          'across the canopy and cause leaves to yellow and drop.',
+      cause:
+          'Caused by powdery mildew fungi favored by moderate temperatures, high relative '
+          'humidity, and shaded dense canopies.',
       management:
-          'Keep up consistent watering at the base, monitor weekly for early signs of '
-          'stress, and maintain good spacing and airflow to prevent future issues.',
+          'Remove heavily coated leaves, improve light penetration and airflow, and apply '
+          'wettable sulfur, potassium bicarbonate, or a labeled fungicide.',
+      prevention:
+          'Avoid excess nitrogen fertilization, prune suckers to keep canopies open, and '
+          'monitor greenhouse humidity.',
+    ),
+    DiseaseInfo(
+      label: 'healthy',
+      aliases: ['Tomato___healthy', 'Healthy Leaf', 'Healthy Plant'],
+      displayName: 'Healthy Leaf',
+      pathogen: 'None detected',
+      category: DiseaseCategory.healthy,
+      severity: DiseaseSeverity.none,
+      icon: Icons.check_circle_outline_rounded,
+      isHealthy: true,
+      symptoms:
+          'Uniform vibrant green color with no visible spots, lesions, curling, webbing, '
+          'or powdery coating.',
+      cause: 'No disease or pest damage detected on the scanned leaf.',
+      management:
+          'Continue steady root-zone watering and inspect lower leaves weekly to catch early '
+          'changes promptly.',
+      prevention:
+          'Maintain balanced fertilization, mulch beds to prevent soil splash, and keep '
+          'good airflow between plants.',
+    ),
+    DiseaseInfo(
+      label: 'Unknown',
+      aliases: [],
+      displayName: 'Unrecognized Leaf / Image',
+      pathogen: 'Uncertain',
+      category: DiseaseCategory.unknown,
+      severity: DiseaseSeverity.low,
+      icon: Icons.help_outline_rounded,
+      isUnknown: true,
+      symptoms:
+          'The image does not closely match any of the known tomato leaf classes in the '
+          'model (blurry photo, non-leaf background, or unfamiliar condition).',
+      cause:
+          'Low visual match to trained tomato leaf patterns — often caused by shadows, '
+          'cluttered backgrounds, or out-of-focus shots.',
+      management:
+          'Retake the photo in bright natural daylight against a plain background with a '
+          'single tomato leaf filling most of the frame.',
+      prevention:
+          'If symptoms persist on the plant, capture a sharp close-up and consult a local '
+          'agricultural extension officer.',
     ),
   ];
 
-  /// Looks up disease info by the raw label returned from the model.
-  /// Falls back to an "unknown" placeholder if no match is found so the
-  /// Results screen never crashes on an unexpected label.
+  /// Diseases shown in the educational Disease Guide (excludes the `Unknown` fallback class).
+  static List<DiseaseInfo> get guideItems =>
+      all.where((d) => !d.isUnknown).toList(growable: false);
+
+  static String _normalize(String value) =>
+      value.trim().toLowerCase().replaceAll(RegExp(r'[\s_]+'), ' ');
+
+  /// Looks up disease info by raw model label or known alias.
   static DiseaseInfo byLabel(String label) {
-    return all.firstWhere(
-      (d) => d.label.toLowerCase() == label.toLowerCase(),
-      orElse: () => DiseaseInfo(
-        label: label,
-        displayName: label.replaceAll('_', ' ').replaceAll('Tomato___', ''),
-        symptoms: 'No detailed information available for this class yet.',
-        cause: 'Unknown.',
-        management:
-            'Consider consulting a local agricultural extension officer for a confirmed diagnosis.',
-      ),
+    final normalized = _normalize(label);
+    for (final info in all) {
+      if (_normalize(info.label) == normalized) return info;
+      for (final alias in info.aliases) {
+        if (_normalize(alias) == normalized) return info;
+      }
+    }
+    return DiseaseInfo(
+      label: label,
+      displayName: label.replaceAll('_', ' ').replaceAll('Tomato___', ''),
+      pathogen: 'Unknown',
+      category: DiseaseCategory.unknown,
+      severity: DiseaseSeverity.low,
+      icon: Icons.help_outline_rounded,
+      isUnknown: true,
+      symptoms: 'No detailed information available for this class yet.',
+      cause: 'Unknown.',
+      management:
+          'Consider retaking the photo or consulting a local agricultural extension officer.',
+      prevention: 'Monitor plant health regularly and keep foliage clean and dry.',
     );
   }
 }

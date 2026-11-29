@@ -1,29 +1,147 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:tomatic/main.dart';
+import 'package:tomatic/models/prediction_result.dart';
+import 'package:tomatic/models/scan_record.dart';
+import 'package:tomatic/repositories/scan_repository.dart';
+import 'package:tomatic/screens/navigation.dart';
+import 'package:tomatic/screens/results_screen.dart';
+import 'package:tomatic/services/image_storage_service.dart';
+import 'package:tomatic/services/local_database_service.dart';
+import 'package:tomatic/services/preferences_service.dart';
+
+// Minimal valid 1x1 transparent PNG bytes for Image.file widget tests.
+const List<int> _kSamplePngBytes = [
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+  0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+  0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+  0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+];
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const TomaticApp());
+  sqfliteFfiInit();
+  GoogleFonts.config.allowRuntimeFetching = false;
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets(
+      'Material 3 navigation tabs and local scan history render and update',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    late Directory tempDir;
+    late LocalDatabaseService dbService;
+    late ScanRepository repository;
+    late ScanRecord saved;
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.runAsync(() async {
+      tempDir = await Directory.systemTemp.createTemp('tomatic_widget_test_');
+      dbService = LocalDatabaseService(
+        dbPath: inMemoryDatabasePath,
+        databaseFactory: databaseFactoryFfi,
+      );
+      repository = ScanRepository(
+        databaseService: dbService,
+        imageStorageService: ImageStorageService(rootDirectory: tempDir),
+        preferencesService: PreferencesService(),
+      );
+      await repository.initialize();
+
+      final sourceImage = File('${tempDir.path}/leaf.png');
+      await sourceImage.writeAsBytes(_kSamplePngBytes);
+
+      saved = await repository.saveScan(
+        imageFile: sourceImage,
+        predictions: const [
+          PredictionResult(label: 'Early blight', confidence: 0.89),
+          PredictionResult(label: 'Target Spot', confidence: 0.07),
+        ],
+        plantName: 'Greenhouse Bed 1',
+        notes: 'Lower leaves affected',
+      );
+    });
+
+    await tester.pumpWidget(
+      TomaticApp(
+        repository: repository,
+        home: MainScreen(repository: repository),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Home dashboard shows stats & recent scan
+    expect(find.text('Field Summary'), findsOneWidget);
+    expect(find.text('Early Blight'), findsOneWidget);
+    expect(find.text('Greenhouse Bed 1'), findsOneWidget);
+
+    // Navigate to History tab
+    await tester.tap(find.text('History'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Scan History'), findsOneWidget);
+    expect(find.text('Early Blight'), findsOneWidget);
+
+    // Filter to Healthy should hide Early Blight
+    await tester.tap(find.widgetWithText(FilterChip, 'Healthy'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('No matching scans'), findsOneWidget);
+
+    // Reset filter to All
+    await tester.tap(find.widgetWithText(FilterChip, 'All'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Early Blight'), findsOneWidget);
+
+    // Open Guide tab and verify catalog items + category filter
+    await tester.tap(find.text('Guide'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Disease Guide'), findsOneWidget);
+    expect(find.text('Bacterial Spot'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Powdery Mildew'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Powdery Mildew'), findsOneWidget);
+
+    // Open Settings tab and toggle Dark theme mode
+    await tester.tap(find.text('Settings'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Settings & About'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await repository.setThemeMode(ThemeMode.dark);
+    });
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(repository.themeMode, equals(ThemeMode.dark));
+
+    // Verify ResultsScreen renders saved record details
+    await tester.pumpWidget(
+      TomaticApp(
+        repository: repository,
+        home: ResultsScreen.fromRecord(
+          record: saved,
+          repository: repository,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Diagnosis'), findsOneWidget);
+    expect(find.text('Early Blight'), findsNWidgets(2));
+    expect(find.text('Target Spot'), findsOneWidget);
+    expect(find.text('89%'), findsOneWidget);
+    expect(find.text('MODEL CONFIDENCE BREAKDOWN'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await dbService.close();
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
   });
 }

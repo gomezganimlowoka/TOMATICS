@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import '../core/constants/app_constants.dart';
+import '../models/disease_info.dart';
+import '../widgets/status_badge.dart';
+
+/// Material 3 Disease Guide powered directly by [DiseaseCatalog] so all 11
+/// detectable tomato conditions stay in sync with the ML model.
 class GuideScreen extends StatefulWidget {
   const GuideScreen({super.key});
 
@@ -9,154 +14,130 @@ class GuideScreen extends StatefulWidget {
 }
 
 class _GuideScreenState extends State<GuideScreen> {
-  static const Color deepGreen = Color(0xFF1E5631);
-  static const Color tomatoOrange = Color(0xFFE9622B);
-  static const Color softGreenBg = Color(0xFFEFF6EF);
-
+  final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  DiseaseCategory? _selectedCategory;
 
-  final List<_DiseaseInfo> _diseases = const [
-    _DiseaseInfo(
-      name: 'Early Blight',
-      icon: Icons.spa_outlined,
-      symptoms: 'Dark brown spots with concentric rings, usually starting on '
-          'older, lower leaves. Spots may have a yellow halo around them.',
-      causes: 'Caused by the fungus Alternaria solani. Spreads faster in warm, '
-          'humid conditions and through splashing water or wind-blown spores.',
-      prevention: 'Rotate crops, avoid overhead watering, remove infected leaves '
-          'early, and space plants for good airflow.',
-    ),
-    _DiseaseInfo(
-      name: 'Late Blight',
-      icon: Icons.water_drop_outlined,
-      symptoms: 'Large, irregular greenish-black patches on leaves, often with '
-          'a white fuzzy mold on the underside in humid weather. Can spread to stems and fruit.',
-      causes: 'Caused by the water mold Phytophthora infestans. Thrives in cool, '
-          'wet conditions and can devastate a crop within days.',
-      prevention: 'Use resistant varieties, avoid wetting foliage, destroy infected '
-          'plants immediately, and apply fungicide preventively in high-risk seasons.',
-    ),
-    _DiseaseInfo(
-      name: 'Leaf Mold',
-      icon: Icons.grain_outlined,
-      symptoms: 'Pale green or yellow spots on upper leaf surfaces, with olive-green '
-          'to grayish-purple fuzzy mold forming underneath.',
-      causes: 'Caused by the fungus Passalora fulva. Common in greenhouses and '
-          'humid environments with poor ventilation.',
-      prevention: 'Improve air circulation, reduce humidity, avoid overhead watering, '
-          'and remove affected leaves promptly.',
-    ),
-    _DiseaseInfo(
-      name: 'Septoria Leaf Spot',
-      icon: Icons.blur_circular_outlined,
-      symptoms: 'Small, circular spots with dark borders and light gray or tan centers, '
-          'usually appearing first on lower leaves.',
-      causes: 'Caused by the fungus Septoria lycopersici. Spreads via splashing water '
-          'and can persist in soil and plant debris.',
-      prevention: 'Mulch around plants, water at the base, rotate crops yearly, and '
-          'clear away plant debris after harvest.',
-    ),
-    _DiseaseInfo(
-      name: 'Bacterial Spot',
-      icon: Icons.scatter_plot_outlined,
-      symptoms: 'Small, water-soaked spots on leaves and fruit that turn dark brown '
-          'and may develop a yellow halo. Fruit spots can look scabby.',
-      causes: 'Caused by Xanthomonas bacteria. Spreads through water splash, '
-          'contaminated tools, and infected seed.',
-      prevention: 'Use certified disease-free seed, avoid working with wet plants, '
-          'disinfect tools, and rotate crops.',
-    ),
-    _DiseaseInfo(
-      name: 'Healthy Leaf',
-      icon: Icons.check_circle_outline,
-      symptoms: 'Uniform green color, no spots, discoloration, curling, or wilting. '
-          'Firm texture and normal growth.',
-      causes: 'No disease present — this is what a well-cared-for tomato leaf looks like.',
-      prevention: 'Keep up consistent watering, good airflow, and regular monitoring '
-          'to catch problems early.',
-    ),
-  ];
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
-  List<_DiseaseInfo> get _filteredDiseases {
-    if (_searchQuery.isEmpty) return _diseases;
-    return _diseases
-        .where((d) => d.name.toLowerCase().contains(_searchQuery.toLowerCase()))
-        .toList();
+  List<DiseaseInfo> get _filteredDiseases {
+    final query = _searchQuery.trim().toLowerCase();
+    return DiseaseCatalog.guideItems.where((d) {
+      if (_selectedCategory != null && d.category != _selectedCategory) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return d.displayName.toLowerCase().contains(query) ||
+          d.pathogen.toLowerCase().contains(query) ||
+          d.symptoms.toLowerCase().contains(query);
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final categories = DiseaseCategory.values
+        .where((c) => c != DiseaseCategory.unknown)
+        .toList();
+    final diseases = _filteredDiseases;
+
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          'Disease Guide',
-          style: GoogleFonts.sora(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: deepGreen,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: deepGreen),
+        title: const Text('Disease Guide'),
       ),
       body: Column(
         children: [
-          // Intro + search
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppConstants.spaceLg,
+              AppConstants.spaceXs,
+              AppConstants.spaceLg,
+              AppConstants.spaceSm,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Learn to recognize common tomato leaf conditions, what causes '
-                  'them, and how to prevent them from spreading.',
-                  style: GoogleFonts.sora(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: Colors.grey.shade600,
+                  'Explore all ${DiseaseCatalog.guideItems.length} tomato leaf conditions supported by the on-device AI model.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _searchQuery = value),
+                  decoration: InputDecoration(
+                    hintText: 'Search condition or pathogen...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                            icon: const Icon(Icons.close_rounded),
+                          )
+                        : null,
                   ),
                 ),
-                const SizedBox(height: 16),
-                TextField(
-                  onChanged: (value) => setState(() => _searchQuery = value),
-                  style: GoogleFonts.sora(fontSize: 14),
-                  decoration: InputDecoration(
-                    hintText: 'Search diseases...',
-                    hintStyle: GoogleFonts.sora(
-                      fontSize: 14,
-                      color: Colors.grey.shade400,
-                    ),
-                    prefixIcon: Icon(Icons.search, color: Colors.grey.shade400, size: 20),
-                    filled: true,
-                    fillColor: softGreenBg,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 38,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: const Text('All'),
+                          selected: _selectedCategory == null,
+                          onSelected: (_) =>
+                              setState(() => _selectedCategory = null),
+                        ),
+                      ),
+                      ...categories.map(
+                        (category) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text(category.label),
+                            selected: _selectedCategory == category,
+                            onSelected: (_) => setState(() {
+                              _selectedCategory = _selectedCategory == category
+                                  ? null
+                                  : category;
+                            }),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-
-          // Disease list
           Expanded(
-            child: _filteredDiseases.isEmpty
+            child: diseases.isEmpty
                 ? Center(
                     child: Text(
-                      'No matches found',
-                      style: GoogleFonts.sora(color: Colors.grey.shade500),
+                      'No matching conditions found',
+                      style: theme.textTheme.bodyMedium,
                     ),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    itemCount: _filteredDiseases.length,
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppConstants.spaceLg,
+                      AppConstants.spaceSm,
+                      AppConstants.spaceLg,
+                      AppConstants.spaceLg,
+                    ),
+                    itemCount: diseases.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
-                      return _DiseaseCard(disease: _filteredDiseases[index]);
+                      return _DiseaseCard(disease: diseases[index]);
                     },
                   ),
           ),
@@ -166,24 +147,8 @@ class _GuideScreenState extends State<GuideScreen> {
   }
 }
 
-class _DiseaseInfo {
-  final String name;
-  final IconData icon;
-  final String symptoms;
-  final String causes;
-  final String prevention;
-
-  const _DiseaseInfo({
-    required this.name,
-    required this.icon,
-    required this.symptoms,
-    required this.causes,
-    required this.prevention,
-  });
-}
-
 class _DiseaseCard extends StatefulWidget {
-  final _DiseaseInfo disease;
+  final DiseaseInfo disease;
 
   const _DiseaseCard({required this.disease});
 
@@ -192,57 +157,67 @@ class _DiseaseCard extends StatefulWidget {
 }
 
 class _DiseaseCardState extends State<_DiseaseCard> {
-  static const Color deepGreen = Color(0xFF1E5631);
-  static const Color tomatoOrange = Color(0xFFE9622B);
-
   bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final d = widget.disease;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
+    return Card(
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(16),
             onTap: () => setState(() => _expanded = !_expanded),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppConstants.spaceMd),
               child: Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: tomatoOrange.withOpacity(0.12),
+                      color: d.isHealthy
+                          ? scheme.primaryContainer
+                          : scheme.secondaryContainer,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(d.icon, size: 20, color: tomatoOrange),
+                    child: Icon(
+                      d.icon,
+                      size: 22,
+                      color: d.isHealthy
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSecondaryContainer,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
-                      d.name,
-                      style: GoogleFonts.sora(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          d.displayName,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${d.category.label} • ${d.pathogen}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  StatusBadge.severity(d.severity),
+                  const SizedBox(width: 4),
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
                     duration: const Duration(milliseconds: 200),
                     child: Icon(
-                      Icons.keyboard_arrow_down,
-                      color: Colors.grey.shade500,
+                      Icons.keyboard_arrow_down_rounded,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -251,18 +226,23 @@ class _DiseaseCardState extends State<_DiseaseCard> {
           ),
           AnimatedCrossFade(
             duration: const Duration(milliseconds: 200),
-            crossFadeState:
-                _expanded ? CrossFadeState.showFirst : CrossFadeState.showSecond,
+            crossFadeState: _expanded
+                ? CrossFadeState.showFirst
+                : CrossFadeState.showSecond,
             firstChild: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _infoBlock('Symptoms', d.symptoms),
+                  const Divider(),
+                  const SizedBox(height: 8),
+                  _infoBlock(context, 'Symptoms', d.symptoms),
                   const SizedBox(height: 12),
-                  _infoBlock('Causes', d.causes),
+                  _infoBlock(context, 'Cause', d.cause),
                   const SizedBox(height: 12),
-                  _infoBlock('Prevention', d.prevention),
+                  _infoBlock(context, 'Management', d.management),
+                  const SizedBox(height: 12),
+                  _infoBlock(context, 'Prevention', d.prevention),
                 ],
               ),
             ),
@@ -273,27 +253,21 @@ class _DiseaseCardState extends State<_DiseaseCard> {
     );
   }
 
-  Widget _infoBlock(String label, String text) {
+  Widget _infoBlock(BuildContext context, String label, String text) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
-          style: GoogleFonts.sora(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: deepGreen,
+          label.toUpperCase(),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.primary,
+            letterSpacing: 0.7,
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          text,
-          style: GoogleFonts.sora(
-            fontSize: 13,
-            height: 1.5,
-            color: Colors.grey.shade700,
-          ),
-        ),
+        Text(text, style: theme.textTheme.bodyMedium),
       ],
     );
   }

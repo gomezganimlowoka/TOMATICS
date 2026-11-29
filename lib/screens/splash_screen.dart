@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
-import '../core/constants/app_colors.dart';
-// import '../core/constants/app_constants.dart';
-// import '../core/constants/app_text_styles.dart';
+
+import '../core/constants/app_constants.dart';
+import '../repositories/scan_repository.dart';
 import '../services/tflite_service.dart';
 import 'landing_screen.dart';
+import 'navigation.dart';
 
-/// First screen shown on launch. Plays a short fade + scale animation on the
-/// app icon/name while the TFLite model is preloaded in the background, then
-/// pushes into the LandingScreen.
+/// Launch screen that preloads the TFLite model and initializes local storage
+/// before routing returning users to [MainScreen] or new users to [LandingScreen].
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  final ScanRepository? repository;
+
+  const SplashScreen({super.key, this.repository});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -27,11 +29,14 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 4000),
+      duration: const Duration(milliseconds: 1200),
     );
 
-    _fadeAnimation = CurvedAnimation(parent: _controller, curve: const Interval(0, 0.7, curve: Curves.easeOut));
-    _scaleAnimation = Tween<double>(begin: 0.7, end: 1.0).animate(
+    _fadeAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0, 0.8, curve: Curves.easeOut),
+    );
+    _scaleAnimation = Tween<double>(begin: 0.82, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
     );
 
@@ -40,26 +45,30 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _bootstrap() async {
-    // Load the model and hold the splash for a minimum comfortable duration,
-    // whichever takes longer — avoids a flash if the model loads instantly.
+    final repo = widget.repository ?? ScanRepository.instance;
+
     final results = await Future.wait([
       TfliteService.instance.loadModel(),
-      Future.delayed(const Duration(milliseconds: 4800)),
+      repo.initialize(),
+      Future<void>.delayed(const Duration(milliseconds: 1500)),
     ]);
 
     final modelLoaded = results.first as bool;
     if (!modelLoaded) {
-      // Non-fatal: the Prediction screen will retry loading the model.
-      debugPrint('Tomatic: model failed to preload on splash, will retry later.');
+      debugPrint('Tomatic: model preload failed; will retry on scan.');
     }
 
     if (!mounted) return;
+    final nextScreen = repo.onboardingCompleted
+        ? MainScreen(repository: repo)
+        : LandingScreen(repository: repo);
+
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 500),
-        pageBuilder: (context, animation, secondaryAnimation) => FadeTransition(
+        transitionDuration: const Duration(milliseconds: 400),
+        pageBuilder: (_, animation, __) => FadeTransition(
           opacity: animation,
-          child: const LandingScreen(),
+          child: nextScreen,
         ),
       ),
     );
@@ -73,8 +82,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: Center(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -83,22 +94,30 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(100),
-                  child: Image.asset(
-                    'assets/images/happy.png',
-                    width: 120,
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/happy.png',
+                      width: 108,
+                      height: 108,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Tomatic',
-                  style: TextStyle(
-                    fontFamily: 'Fraunces',
-                    fontSize: 32,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
+                const SizedBox(height: 18),
+                Text(
+                  AppConstants.appName,
+                  style: theme.textTheme.displaySmall,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  AppConstants.appTagline,
+                  style: theme.textTheme.bodyMedium,
                 ),
               ],
             ),

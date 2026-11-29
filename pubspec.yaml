@@ -23,12 +23,20 @@ dependencies:
   # Fonts (Fraunces for headings, Sora for body — matches Tomatic web app)
   google_fonts: ^6.2.1
 
+  # Local persistence (SQLite, key-value prefs, file paths)
+  sqflite: ^2.4.2
+  sqflite_common_ffi: ^2.3.5
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  shared_preferences: ^2.5.3
+  intl: ^0.20.2
+
   # Small icon set used across guide/tip tiles
   cupertino_icons: ^1.0.8
   flutter_launcher_icons: ^0.14.4
 flutter_launcher_icons:
   android: "true"
-  ios: trueS
+  ios: true
   image_path: "assets/images/happy.png"
 
 dev_dependencies:

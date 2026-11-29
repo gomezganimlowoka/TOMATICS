@@ -1,118 +1,113 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import '/screens/home_screen.dart';
-import '/screens/guide_screen.dart';
-import '/screens/prediction_screen.dart';
-import '/screens/about_screen.dart';
+import '../repositories/scan_repository.dart';
+import 'about_screen.dart';
+import 'guide_screen.dart';
+import 'history_screen.dart';
+import 'home_screen.dart';
+import 'prediction_screen.dart';
 
+/// Root Material 3 navigation shell hosting the 5 primary tabs.
 class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+  final ScanRepository? repository;
+  final int initialIndex;
+
+  const MainScreen({
+    super.key,
+    this.repository,
+    this.initialIndex = 0,
+  });
 
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _selectedIndex = 0;
+  late int _selectedIndex;
 
-  static const Color deepGreen = Color(0xFF1E5631);
-  static const Color tomatoOrange = Color(0xFFE9622B);
+  ScanRepository get _repo => widget.repository ?? ScanRepository.instance;
 
-  final List<Widget> _screens =  [
-    HomeScreen(),
-    GuideScreen(),
-    PredictionScreen(),
-    AboutScreen(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex;
+  }
 
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  void _selectTab(int index) {
+    setState(() => _selectedIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true, // lets screen content show behind the rounded bar
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _screens,
+    final screens = [
+      HomeScreen(
+        repository: _repo,
+        onNavigateToTab: _selectTab,
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: NavigationBarTheme(
-              data: NavigationBarThemeData(
-                height: 64,
-                backgroundColor: Colors.transparent,
-                indicatorColor: tomatoOrange.withOpacity(0.15),
-                surfaceTintColor: Colors.transparent,
-                labelTextStyle: WidgetStateProperty.resolveWith((states) {
-                  return GoogleFonts.sora(
-                    fontSize: 11,
-                    fontWeight: states.contains(WidgetState.selected)
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                    color: states.contains(WidgetState.selected)
-                        ? deepGreen
-                        : Colors.grey.shade500,
-                  );
-                }),
-                iconTheme: WidgetStateProperty.resolveWith((states) {
-                  return IconThemeData(
-                    color: states.contains(WidgetState.selected)
-                        ? tomatoOrange
-                        : Colors.grey.shade500,
-                    size: 23,
-                  );
-                }),
-              ),
-              child: NavigationBar(
-                selectedIndex: _selectedIndex,
-                onDestinationSelected: _onItemTapped,
-                animationDuration: const Duration(milliseconds: 400),
-                destinations: const [
-                  NavigationDestination(
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home),
-                    label: 'Home',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.menu_book_outlined),
-                    selectedIcon: Icon(Icons.menu_book),
-                    label: 'Guide',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.camera_alt_outlined),
-                    selectedIcon: Icon(Icons.camera_alt),
-                    label: 'Prediction',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.info_outline),
-                    selectedIcon: Icon(Icons.info),
-                    label: 'About',
-                  ),
-                ],
-              ),
-            ),
+      PredictionScreen(
+        repository: _repo,
+        onNavigateToHistory: () => _selectTab(2),
+      ),
+      HistoryScreen(
+        repository: _repo,
+        onStartScan: () => _selectTab(1),
+      ),
+      const GuideScreen(),
+      AboutScreen(repository: _repo),
+    ];
+
+    return ListenableBuilder(
+      listenable: _repo,
+      builder: (context, _) {
+        final activeIssues = _repo.stats.activeIssueCount;
+
+        return Scaffold(
+          body: IndexedStack(
+            index: _selectedIndex,
+            children: screens,
           ),
-        ),
-      ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _selectTab,
+            animationDuration: const Duration(milliseconds: 350),
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Home',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.document_scanner_outlined),
+                selectedIcon: Icon(Icons.document_scanner_rounded),
+                label: 'Scan',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: activeIssues > 0,
+                  label: Text('$activeIssues'),
+                  child: const Icon(Icons.history_outlined),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: activeIssues > 0,
+                  label: Text('$activeIssues'),
+                  child: const Icon(Icons.history_rounded),
+                ),
+                label: 'History',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.menu_book_outlined),
+                selectedIcon: Icon(Icons.menu_book_rounded),
+                label: 'Guide',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.tune_outlined),
+                selectedIcon: Icon(Icons.tune_rounded),
+                label: 'Settings',
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
