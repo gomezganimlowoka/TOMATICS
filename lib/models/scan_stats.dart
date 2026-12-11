@@ -11,6 +11,7 @@ class ScanStats {
   final int scansLast7Days;
   final String? mostCommonDiseaseLabel;
 
+  /// Creates an aggregate of saved scan counts.
   const ScanStats({
     required this.totalScans,
     required this.healthyCount,
@@ -30,8 +31,10 @@ class ScanStats {
     scansLast7Days: 0,
   );
 
+  /// Returns the share of scans classified as healthy, or zero with no scans.
   double get healthyRate => totalScans == 0 ? 0 : healthyCount / totalScans;
 
+  /// Summarizes disease, bookmark, resolution, and recency counts for scans.
   factory ScanStats.fromRecords(List<ScanRecord> records, {DateTime? now}) {
     if (records.isEmpty) return ScanStats.empty;
     final currentTime = now ?? DateTime.now();

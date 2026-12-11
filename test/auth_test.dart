@@ -15,6 +15,7 @@ import 'package:tomatic/services/image_storage_service.dart';
 import 'package:tomatic/services/local_database_service.dart';
 import 'package:tomatic/services/preferences_service.dart';
 
+/// Exercises local account persistence and authentication UI flows.
 void main() {
   sqfliteFfiInit();
 
@@ -188,6 +189,7 @@ void main() {
       }
     });
 
+    /// Wraps a screen in the Material theme used by widget tests.
     Widget wrapWithMaterial(Widget home) {
       return MaterialApp(
         theme: ThemeData(useMaterial3: true),
@@ -269,6 +271,7 @@ void main() {
       expect(find.text('Sign in'), findsOneWidget);
     });
 
+    /// Pumps frames while waiting for asynchronous widget state to settle.
     Future<void> settleRealAsync(
       WidgetTester tester,
       bool Function() condition,

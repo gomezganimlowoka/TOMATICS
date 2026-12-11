@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 /// Persists leaf scan images inside the app's private documents folder so
 /// temporary OS camera/picker caches never break saved scan history.
 class ImageStorageService {
+  /// Creates a storage service, optionally rooted at a test directory.
   ImageStorageService({Directory? rootDirectory})
       : _customRootDir = rootDirectory;
 
@@ -14,6 +15,7 @@ class ImageStorageService {
   static const String _folderName = 'scan_images';
   final Directory? _customRootDir;
 
+  /// Creates and returns the private directory used for scan images.
   Future<Directory> _getImagesDirectory() async {
     final baseDir = _customRootDir ?? await getApplicationDocumentsDirectory();
     final imagesDir = Directory(p.join(baseDir.path, _folderName));
@@ -52,6 +54,7 @@ class ImageStorageService {
     }
   }
 
+  /// Removes the managed image folder when scan history is cleared.
   Future<void> clearAllImages() async {
     try {
       final dir = await _getImagesDirectory();

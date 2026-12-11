@@ -8,10 +8,12 @@ import 'package:tomatic/screens/weather_screen.dart';
 import 'package:tomatic/services/weather_notification_service.dart';
 import 'package:tomatic/services/weather_service.dart';
 
+/// Supplies deterministic forecasts so the weather screen needs no network.
 class _ForecastWeatherService extends WeatherService {
   bool conditionsChanged = false;
   int localForecastRequests = 0;
 
+  /// Counts local-location lookups and returns a fixed sample forecast.
   @override
   Future<WeatherForecast> getLocalForecast() async {
     localForecastRequests++;
@@ -34,6 +36,7 @@ class _ForecastWeatherService extends WeatherService {
     );
   }
 
+  /// Returns a sample forecast for each configured Malawi district.
   @override
   Future<List<DistrictWeatherForecast>> getMalawiDistrictForecasts() async =>
       malawiDistricts
@@ -53,6 +56,7 @@ class _ForecastWeatherService extends WeatherService {
           )
           .toList();
 
+  /// Returns one fixed geocoder match for location-search tests.
   @override
   Future<List<WeatherPlace>> searchLocations(String query) async => [
         const WeatherPlace(
@@ -64,6 +68,7 @@ class _ForecastWeatherService extends WeatherService {
         ),
       ];
 
+  /// Returns a fixed forecast whose condition code can trigger an alert.
   @override
   Future<WeatherForecast> getForecast({
     required double latitude,
@@ -88,15 +93,19 @@ class _ForecastWeatherService extends WeatherService {
       );
 }
 
+/// Records weather notifications without invoking platform plugin APIs.
 class _AllowedWeatherNotifications extends WeatherNotificationService {
   final List<String> locationsAlerted = [];
 
+  /// Skips plugin initialization in widget tests.
   @override
   Future<void> initialize() async {}
 
+  /// Simulates an already-granted notification permission.
   @override
   Future<bool> requestPermission() async => true;
 
+  /// Stores the alert location for assertions.
   @override
   Future<void> showWeatherChange(
     WeatherChange change, {
@@ -107,6 +116,7 @@ class _AllowedWeatherNotifications extends WeatherNotificationService {
   }
 }
 
+/// Tests district fallback, saved locations, and weather alert controls.
 void main() {
   testWidgets(
       'shows concise farm forecasts for all districts without '

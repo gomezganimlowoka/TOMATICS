@@ -10,11 +10,13 @@ import '../models/weather_forecast.dart';
 import '../services/weather_notification_service.dart';
 import '../services/weather_service.dart';
 
+/// Displays saved-location forecasts or the nationwide Malawi farm outlook.
 class WeatherScreen extends StatefulWidget {
   final bool isActive;
   final WeatherService? weatherService;
   final WeatherNotificationService? notificationService;
 
+  /// Creates the weather tab with optional service implementations for tests.
   const WeatherScreen({
     super.key,
     required this.isActive,
@@ -22,10 +24,12 @@ class WeatherScreen extends StatefulWidget {
     this.notificationService,
   });
 
+  /// Creates state for saved locations, forecast data, and refreshes.
   @override
   State<WeatherScreen> createState() => _WeatherScreenState();
 }
 
+/// Loads forecasts, persists monitored places, and manages weather alerts.
 class _WeatherScreenState extends State<WeatherScreen>
     with WidgetsBindingObserver {
   static const _locationsPreferenceKey = 'weather_saved_locations_v1';
@@ -51,6 +55,7 @@ class _WeatherScreenState extends State<WeatherScreen>
   bool _isAddingLocation = false;
   bool _hasInitialized = false;
 
+  /// Starts lifecycle observation and initializes weather when this tab opens.
   @override
   void initState() {
     super.initState();
@@ -58,6 +63,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     if (widget.isActive) _initialize();
   }
 
+  /// Initializes the screen when navigation activates it after construction.
   @override
   void didUpdateWidget(covariant WeatherScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -66,6 +72,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     }
   }
 
+  /// Refreshes stale forecasts when the app returns to the foreground.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
@@ -76,6 +83,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     }
   }
 
+  /// Cancels timers and releases observers and controllers.
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -84,6 +92,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     super.dispose();
   }
 
+  /// Restores saved places or loads all district forecasts on first use.
   Future<void> _initialize() async {
     _hasInitialized = true;
     final preferences = await SharedPreferences.getInstance();
@@ -121,6 +130,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     await _refreshDistricts();
   }
 
+  /// Saves the current monitored locations in shared preferences.
   Future<void> _persistLocations() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setStringList(
@@ -129,6 +139,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     );
   }
 
+  /// Requests permission when needed and updates alerts for one location.
   Future<void> _setLocationAlerts(
     WeatherLocation location,
     bool enabled, {
@@ -155,6 +166,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     await _persistLocations();
   }
 
+  /// Gets a device-location forecast and saves it as the monitored place.
   Future<void> _refreshLocal() async {
     setState(() {
       _isLoading = true;
@@ -187,6 +199,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     }
   }
 
+  /// Loads a brief forecast for every Malawi district.
   Future<void> _refreshDistricts() async {
     if (_isLoading) return;
     setState(() {
@@ -208,6 +221,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     }
   }
 
+  /// Refreshes all saved places, or districts when no place is saved.
   Future<void> _refreshAll() async {
     if (_isLoading) return;
     if (_locations.isEmpty) {
@@ -254,11 +268,13 @@ class _WeatherScreenState extends State<WeatherScreen>
     if (mounted) setState(() => _isLoading = false);
   }
 
+  /// Schedules another forecast update after the configured interval.
   void _scheduleRefresh() {
     _refreshTimer?.cancel();
     _refreshTimer = Timer(_refreshInterval, _refreshAll);
   }
 
+  /// Looks up places matching the current search text.
   Future<void> _searchLocations() async {
     final query = _searchController.text.trim();
     if (query.length < 2) {
@@ -287,6 +303,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     }
   }
 
+  /// Fetches, selects, and persists a newly monitored place.
   Future<void> _addLocation(WeatherPlace place) async {
     setState(() {
       _isAddingLocation = true;
@@ -333,6 +350,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     }
   }
 
+  /// Removes a saved place and restores the district overview if none remain.
   Future<void> _removeLocation(WeatherLocation location) async {
     setState(() {
       _locations.removeWhere((item) => item.id == location.id);
@@ -346,9 +364,11 @@ class _WeatherScreenState extends State<WeatherScreen>
     if (_locations.isEmpty && widget.isActive) await _refreshDistricts();
   }
 
+  /// Builds a stable local key from a location's rounded coordinates.
   String _locationId(double latitude, double longitude) =>
       '${latitude.toStringAsFixed(4)}_${longitude.toStringAsFixed(4)}';
 
+  /// Returns the currently selected saved place, if one exists.
   WeatherLocation? get _selectedLocation {
     for (final location in _locations) {
       if (location.id == _selectedLocationId) return location;
@@ -356,10 +376,12 @@ class _WeatherScreenState extends State<WeatherScreen>
     return null;
   }
 
+  /// Delegates refresh to the saved-place or district forecast flow.
   Future<void> _refresh() async {
     await _refreshAll();
   }
 
+  /// Builds search, location management, and concise farming summaries.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -568,9 +590,11 @@ class _WeatherScreenState extends State<WeatherScreen>
   }
 }
 
+/// Loading indicator shown while district or location forecasts are fetched.
 class _WeatherLoadingCard extends StatelessWidget {
   const _WeatherLoadingCard();
 
+  /// Builds the weather loading message.
   @override
   Widget build(BuildContext context) => const Card(
         child: Padding(
@@ -586,16 +610,19 @@ class _WeatherLoadingCard extends StatelessWidget {
       );
 }
 
+/// Summarizes rain likelihood, temperature, and an actionable farm note.
 class _AgricultureSummaryCard extends StatelessWidget {
   final String title;
   final List<WeatherDay> days;
 
+  /// Creates a three-day farm summary for a place or district.
   const _AgricultureSummaryCard({
     super.key,
     required this.title,
     required this.days,
   });
 
+  /// Builds the summary card or an unavailable-forecast message.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -613,6 +640,7 @@ class _AgricultureSummaryCard extends StatelessWidget {
     );
   }
 
+  /// Selects the three-day rain and temperature extremes for display.
   Widget _buildOutlook(
     BuildContext context,
     List<WeatherDay> days,
@@ -667,17 +695,20 @@ class _AgricultureSummaryCard extends StatelessWidget {
   }
 }
 
+/// Displays one labeled metric in an agriculture summary.
 class _OutlookMetric extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
 
+  /// Creates a metric with its label, value, and visual icon.
   const _OutlookMetric({
     required this.label,
     required this.value,
     required this.icon,
   });
 
+  /// Builds the icon and text for a forecast metric.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -700,6 +731,7 @@ class _OutlookMetric extends StatelessWidget {
   }
 }
 
+/// Recommends a field action based on rain probability and forecast heat.
 String _farmAdvice(WeatherDay wettestDay, int maximumTemperature) {
   final day = DateFormat.E().format(wettestDay.date);
   final rainAdvice = switch (wettestDay.rainProbability) {

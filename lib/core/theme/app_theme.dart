@@ -7,6 +7,7 @@ import '../constants/app_text_styles.dart';
 class AppTheme {
   AppTheme._();
 
+  /// ThemeData configured for bright surfaces and the primary green palette.
   static ThemeData get light {
     final baseScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primaryGreen,
@@ -35,6 +36,7 @@ class AppTheme {
     return _buildTheme(scheme);
   }
 
+  /// ThemeData configured for dark surfaces and readable contrast.
   static ThemeData get dark {
     final baseScheme = ColorScheme.fromSeed(
       seedColor: AppColors.leafGreen,
@@ -63,6 +65,7 @@ class AppTheme {
     return _buildTheme(scheme);
   }
 
+  /// Applies shared component styles to a fully configured color scheme.
   static ThemeData _buildTheme(ColorScheme scheme) {
     final textTheme = AppTextStyles.buildTextTheme(scheme);
 

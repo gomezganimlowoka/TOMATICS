@@ -8,12 +8,14 @@ import 'package:tflite_flutter/tflite_flutter.dart';
 import '../core/constants/app_constants.dart';
 import '../models/prediction_result.dart';
 
+/// Isolate message containing the bytes and dimensions needed for resizing.
 class _PreprocessRequest {
   final Uint8List bytes;
   final int width;
   final int height;
   final bool isQuantizedUint8;
 
+  /// Packages image bytes and model input dimensions for isolate processing.
   const _PreprocessRequest({
     required this.bytes,
     required this.width,
@@ -24,6 +26,7 @@ class _PreprocessRequest {
 
 /// Runs image decoding and resizing in a background isolate so UI animations
 /// stay smooth while preparing the input tensor.
+/// Decodes, orients, resizes, and normalizes bytes into a model input tensor.
 Object? _preprocessImage(_PreprocessRequest request) {
   final decoded = img.decodeImage(request.bytes);
   if (decoded == null) return null;
@@ -68,6 +71,7 @@ Object? _preprocessImage(_PreprocessRequest request) {
 /// Thin wrapper around `tflite_flutter` so the rest of the app never talks to
 /// the interpreter directly.
 class TfliteService {
+  /// Creates the singleton interpreter wrapper.
   TfliteService._internal();
   static final TfliteService instance = TfliteService._internal();
 
@@ -77,8 +81,11 @@ class TfliteService {
   late Tensor _outputTensor;
 
   bool _isModelLoaded = false;
+
+  /// Whether the interpreter and model labels are ready for inference.
   bool get isModelLoaded => _isModelLoaded;
 
+  /// Read-only model labels in the order expected by the output tensor.
   List<String> get labels => List.unmodifiable(_labels);
 
   /// Loads the bundled MobileNetV2 model and class labels. Safe to call
@@ -106,6 +113,7 @@ class TfliteService {
     }
   }
 
+  /// Prefers a platform delegate, then falls back to the CPU interpreter.
   Future<Interpreter> _createInterpreterWithFallback() async {
     final options = InterpreterOptions()..threads = AppConstants.numThreads;
     try {
@@ -185,6 +193,7 @@ class TfliteService {
     return results.take(AppConstants.numResults).toList();
   }
 
+  /// Releases the interpreter and resets model state.
   Future<void> close() async {
     if (_isModelLoaded) {
       _interpreter?.close();

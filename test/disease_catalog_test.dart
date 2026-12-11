@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tomatic/models/disease_info.dart';
 import 'package:tomatic/models/prediction_result.dart';
 
+/// Verifies model labels, aliases, guide filtering, and prediction JSON.
 void main() {
   group('DiseaseCatalog', () {
     test('covers every class defined in assets/models/labels.txt', () {
@@ -23,7 +24,8 @@ void main() {
         expect(
           info.label.toLowerCase(),
           equals(label.toLowerCase()),
-          reason: 'Expected DiseaseCatalog.byLabel("$label") to match exact catalog entry',
+          reason:
+              'Expected DiseaseCatalog.byLabel("$label") to match exact catalog entry',
         );
       }
     });

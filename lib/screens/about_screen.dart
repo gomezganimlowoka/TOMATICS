@@ -12,12 +12,14 @@ class AboutScreen extends StatelessWidget {
   final ScanRepository? repository;
   final AuthRepository? authRepository;
 
+  /// Creates settings with optional repositories for dependency injection.
   const AboutScreen({
     super.key,
     this.repository,
     this.authRepository,
   });
 
+  /// Confirms and performs sign-out, then replaces navigation with login.
   Future<void> _confirmSignOut(
     BuildContext context,
     ScanRepository repo,
@@ -58,6 +60,7 @@ class AboutScreen extends StatelessWidget {
     }
   }
 
+  /// Confirms permanent removal of all saved scans and their image files.
   Future<void> _confirmClearHistory(
     BuildContext context,
     ScanRepository repo,
@@ -104,6 +107,7 @@ class AboutScreen extends StatelessWidget {
     }
   }
 
+  /// Builds account, preference, storage, and app-information settings.
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? ScanRepository.instance;
@@ -535,11 +539,14 @@ class AboutScreen extends StatelessWidget {
   }
 }
 
+/// Displays a consistent heading above a settings section.
 class _SectionHeader extends StatelessWidget {
   final String title;
 
+  /// Creates a section heading with the supplied title.
   const _SectionHeader({required this.title});
 
+  /// Builds the styled settings heading.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -555,17 +562,20 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+/// Presents one illustrated explanation row in the app information section.
 class _HowItWorksRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String description;
 
+  /// Creates an explainer row from its icon, title, and description.
   const _HowItWorksRow({
     required this.icon,
     required this.title,
     required this.description,
   });
 
+  /// Builds the icon and explanatory text in a horizontal row.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

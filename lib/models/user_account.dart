@@ -7,6 +7,7 @@ class UserAccount {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Creates the locally stored profile for a grower.
   const UserAccount({
     required this.id,
     required this.fullName,
@@ -35,6 +36,7 @@ class UserAccount {
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
+  /// Creates an account model from a row in the local users table.
   factory UserAccount.fromDbMap(Map<String, Object?> map) {
     return UserAccount(
       id: map['id'] as String,

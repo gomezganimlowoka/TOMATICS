@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomatic/models/weather_forecast.dart';
 
+/// Builds a minimal forecast for testing weather-change detection.
 WeatherForecast _forecast({
   double temperature = 24,
   int weatherCode = 1,
@@ -25,6 +26,7 @@ WeatherForecast _forecast({
   );
 }
 
+/// Checks forecast comparison behavior and alert thresholds.
 void main() {
   test('detects a change in current conditions', () {
     final change = detectWeatherChange(

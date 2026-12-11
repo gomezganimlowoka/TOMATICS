@@ -3,13 +3,16 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../models/weather_forecast.dart';
 
+/// Initializes notification permissions and sends forecast-change alerts.
 class WeatherNotificationService {
+  /// Creates a notification service with an optional plugin for testing.
   WeatherNotificationService({FlutterLocalNotificationsPlugin? plugin})
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
 
+  /// Initializes the notification plugin on supported mobile platforms.
   Future<void> initialize() async {
     if (kIsWeb ||
         (defaultTargetPlatform != TargetPlatform.android &&
@@ -31,6 +34,7 @@ class WeatherNotificationService {
     _initialized = initialized == true;
   }
 
+  /// Requests platform permission and reports whether alerts may be shown.
   Future<bool> requestPermission() async {
     if (kIsWeb ||
         (defaultTargetPlatform != TargetPlatform.android &&
@@ -54,6 +58,7 @@ class WeatherNotificationService {
         false;
   }
 
+  /// Displays a forecast-change alert, optionally prefixed by its location.
   Future<void> showWeatherChange(
     WeatherChange change, {
     String? locationName,

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:tomatic/services/weather_service.dart';
 
+/// Verifies the multi-district API request and parsed forecast results.
 void main() {
   test('loads concise forecasts for all 28 Malawi districts in one request',
       () async {

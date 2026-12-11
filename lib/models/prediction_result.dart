@@ -6,8 +6,10 @@ class PredictionResult {
   final String label;
   final double confidence; // 0.0 - 1.0
 
+  /// Creates a normalized prediction label and confidence value.
   const PredictionResult({required this.label, required this.confidence});
 
+  /// Normalizes one result map returned by the on-device model.
   factory PredictionResult.fromMap(Map<dynamic, dynamic> map) {
     final rawLabel = (map['label'] ?? map['Label'] ?? '').toString();
     final rawConfidence = map['confidence'] ?? map['Confidence'] ?? 0.0;
@@ -17,11 +19,13 @@ class PredictionResult {
     );
   }
 
+  /// Encodes this prediction for storage inside a scan record.
   Map<String, dynamic> toJson() => {
         'label': label,
         'confidence': confidence,
       };
 
+  /// Decodes a stored prediction list, returning an empty list if malformed.
   static List<PredictionResult> listFromJsonString(String raw) {
     try {
       final decoded = jsonDecode(raw);
@@ -35,6 +39,7 @@ class PredictionResult {
     }
   }
 
+  /// Serializes prediction results as a JSON list.
   static String listToJsonString(List<PredictionResult> results) {
     return jsonEncode(results.map((r) => r.toJson()).toList());
   }
@@ -45,6 +50,7 @@ class PredictionResult {
     return match != null ? match.group(1)! : raw.trim();
   }
 
+  /// Compares predictions by their label and confidence.
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -53,6 +59,7 @@ class PredictionResult {
           label == other.label &&
           confidence == other.confidence;
 
+  /// Combines the label and confidence into a stable value hash.
   @override
   int get hashCode => Object.hash(label, confidence);
 }

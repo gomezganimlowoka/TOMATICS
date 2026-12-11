@@ -16,6 +16,7 @@ class HomeScreen extends StatelessWidget {
   final AuthRepository? authRepository;
   final ValueChanged<int>? onNavigateToTab;
 
+  /// Creates the dashboard with optional repositories and tab navigation.
   const HomeScreen({
     super.key,
     this.repository,
@@ -23,6 +24,7 @@ class HomeScreen extends StatelessWidget {
     this.onNavigateToTab,
   });
 
+  /// Builds the dashboard, field statistics, recent scans, and capture tips.
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? ScanRepository.instance;
@@ -241,11 +243,14 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+/// Displays the primary scan call to action on the dashboard.
 class _HeroScanBanner extends StatelessWidget {
   final VoidCallback onStartScan;
 
+  /// Creates the banner with the callback that opens the scan tab.
   const _HeroScanBanner({required this.onStartScan});
 
+  /// Builds the highlighted scan prompt.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -289,12 +294,14 @@ class _HeroScanBanner extends StatelessWidget {
   }
 }
 
+/// Displays one count in the dashboard's field summary.
 class _StatTile extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
   final Color color;
 
+  /// Creates a metric tile with its label, count, and semantic icon color.
   const _StatTile({
     required this.label,
     required this.value,
@@ -302,6 +309,7 @@ class _StatTile extends StatelessWidget {
     required this.color,
   });
 
+  /// Builds the compact statistic card.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

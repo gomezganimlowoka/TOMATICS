@@ -14,12 +14,14 @@ class SplashScreen extends StatefulWidget {
   final ScanRepository? repository;
   final AuthRepository? authRepository;
 
+  /// Creates the launch screen with optional test repositories.
   const SplashScreen({
     super.key,
     this.repository,
     this.authRepository,
   });
 
+  /// Creates animation and startup-routing state.
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
@@ -30,6 +32,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _fadeAnimation;
   late final Animation<double> _scaleAnimation;
 
+  /// Starts the brand animation and initializes app services in parallel.
   @override
   void initState() {
     super.initState();
@@ -51,6 +54,7 @@ class _SplashScreenState extends State<SplashScreen>
     _bootstrap();
   }
 
+  /// Loads model, local data, and session before choosing the first screen.
   Future<void> _bootstrap() async {
     final repo = widget.repository ?? ScanRepository.instance;
     final authRepo = widget.authRepository ?? AuthRepository.instance;
@@ -97,12 +101,14 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  /// Releases the splash animation controller.
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
+  /// Builds the animated Tomatic launch screen.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

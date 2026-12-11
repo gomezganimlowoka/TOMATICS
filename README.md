@@ -5,37 +5,8 @@ AI-powered tomato plant disease detection — on-device inference with
 
 ## Project structure
 
-```
-lib/
-  core/
-    constants/
-      app_colors.dart       # all colors — import this everywhere, never hardcode hex
-      app_text_styles.dart  # Fraunces (headings) + Sora (body) via google_fonts
-      app_constants.dart    # model paths, thresholds, spacing scale, copy
-    theme/
-      app_theme.dart        # builds ThemeData from the constants above
-  models/
-    disease_info.dart       # DiseaseInfo model + DiseaseCatalog (10 tomato classes)
-    prediction_result.dart  # normalizes raw flutter_tflite output
-  services/
-    tflite_service.dart     # loadModel / classifyImage / close — single entry point to TFLite
-  screens/
-    splash_screen.dart      # animated icon + name, preloads the model
-    landing_screen.dart     # 3-page swipeable intro
-    home_screen.dart        # "get the best results" guide + Start Detection
-    prediction_screen.dart  # camera/gallery capture, preview, Analyze
-    results_screen.dart     # disease name, confidence, symptoms/cause/management
-  widgets/
-    app_buttons.dart        # PrimaryButton / SecondaryButton
-    tip_tile.dart            # Home screen tip rows
-    section_card.dart       # Results screen Symptoms/Cause/Management cards
-  main.dart
-assets/
-  models/
-    tomato_disease_model.tflite   # <- you add this (see PUT_MODEL_HERE.txt)
-    labels.txt                     # class list, must match training order
-  images/
-```
+See [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) for the application folders,
+their responsibilities, and the main data flows.
 
 ## Setup
 
@@ -48,12 +19,13 @@ assets/
 
 ## Local weather
 
-The Weather tab uses your device location and the Open-Meteo forecast API to
-show current conditions, a seven-day outlook, and rain patterns. Location is
-requested only when you load the forecast. Enable **Weather change alerts** to
-allow notifications; notable changes are checked while the app is running and
-the forecast refreshes every 45 minutes. Android and iOS location permission
-descriptions are configured in their respective native app settings.
+The Weather tab shows brief, agriculture-focused rain and temperature
+summaries for all Malawi districts until you save a location to monitor.
+Forecasts come from Open-Meteo; device location is only requested when you
+choose **Monitor my location instead**. Enable **Weather alerts** on a saved
+location to receive notifications when its forecast changes. Forecasts refresh
+while the app is active. Android and iOS location permission descriptions are
+configured in their respective native app settings.
 
 ## Required native permissions
 

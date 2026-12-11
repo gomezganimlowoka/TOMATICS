@@ -15,6 +15,8 @@ class StoredUserAuth {
   final String passwordSalt;
   final String passwordHash;
 
+  /// Holds account profile data together with the password verification data.
+  /// Creates the stored account and its credential verification values.
   const StoredUserAuth({
     required this.account,
     required this.passwordSalt,
@@ -32,6 +34,7 @@ class LocalDatabaseService {
 
   Database? _database;
 
+  /// Creates a database service with optional path and factory overrides.
   LocalDatabaseService({
     String? dbPath,
     DatabaseFactory? databaseFactory,
@@ -42,6 +45,7 @@ class LocalDatabaseService {
 
   static bool _ffiInitialized = false;
 
+  /// Opens the local database once and reuses it while it remains open.
   Future<Database> get database async {
     if (_database != null && _database!.isOpen) {
       return _database!;
@@ -50,6 +54,7 @@ class LocalDatabaseService {
     return _database!;
   }
 
+  /// Opens SQLite with the app's configured schema version and migrations.
   Future<Database> _open() async {
     final factory = _resolveFactory();
     final path = _customPath ?? await _defaultDbPath();
@@ -64,6 +69,7 @@ class LocalDatabaseService {
     );
   }
 
+  /// Selects the injected, desktop FFI, or platform SQLite factory.
   DatabaseFactory _resolveFactory() {
     final customFactory = _customFactory;
     if (customFactory != null) return customFactory;
@@ -77,6 +83,7 @@ class LocalDatabaseService {
     return sqflite.databaseFactory;
   }
 
+  /// Resolves the platform-appropriate path for the app database.
   Future<String> _defaultDbPath() async {
     if (Platform.isLinux || Platform.isWindows) {
       final dir = await getApplicationSupportDirectory();
@@ -86,6 +93,7 @@ class LocalDatabaseService {
     return p.join(dbDir, AppConstants.databaseName);
   }
 
+  /// Creates scan and account tables plus indexes for common queries.
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
       CREATE TABLE $tableScanRecords (
@@ -117,12 +125,14 @@ class LocalDatabaseService {
     await _createUsersTable(db);
   }
 
+  /// Applies schema changes required between stored database versions.
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await _createUsersTable(db);
     }
   }
 
+  /// Creates the local account and unique-email index.
   Future<void> _createUsersTable(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS $tableUsers (
@@ -143,6 +153,7 @@ class LocalDatabaseService {
     ''');
   }
 
+  /// Saves account details and password verification values as one row.
   Future<void> insertUser({
     required UserAccount account,
     required String passwordSalt,
@@ -165,6 +176,7 @@ class LocalDatabaseService {
     );
   }
 
+  /// Returns the account profile matching [id], or null when absent.
   Future<UserAccount?> getUserById(String id) async {
     final db = await database;
     final rows = await db.query(
@@ -177,6 +189,7 @@ class LocalDatabaseService {
     return UserAccount.fromDbMap(rows.first);
   }
 
+  /// Retrieves an account and its password verification values by email.
   Future<StoredUserAuth?> getUserAuthByEmail(String normalizedEmail) async {
     final db = await database;
     final rows = await db.query(
@@ -194,6 +207,7 @@ class LocalDatabaseService {
     );
   }
 
+  /// Inserts or replaces a persisted scan record.
   Future<void> insertScan(ScanRecord record) async {
     final db = await database;
     await db.insert(
@@ -203,6 +217,7 @@ class LocalDatabaseService {
     );
   }
 
+  /// Updates the stored columns for an existing scan.
   Future<void> updateScan(ScanRecord record) async {
     final db = await database;
     await db.update(
@@ -213,6 +228,7 @@ class LocalDatabaseService {
     );
   }
 
+  /// Deletes the database row for the scan with [id].
   Future<void> deleteScan(String id) async {
     final db = await database;
     await db.delete(
@@ -222,11 +238,13 @@ class LocalDatabaseService {
     );
   }
 
+  /// Removes all scan rows without dropping the table.
   Future<void> clearAllScans() async {
     final db = await database;
     await db.delete(tableScanRecords);
   }
 
+  /// Returns one decoded scan by [id], or null when it does not exist.
   Future<ScanRecord?> getScanById(String id) async {
     final db = await database;
     final rows = await db.query(
@@ -239,6 +257,7 @@ class LocalDatabaseService {
     return ScanRecord.fromDbMap(rows.first);
   }
 
+  /// Lists scans newest first, optionally filtering by bookmark and text.
   Future<List<ScanRecord>> getAllScans({
     bool onlyBookmarked = false,
     String? searchQuery,
@@ -270,6 +289,7 @@ class LocalDatabaseService {
     return rows.map(ScanRecord.fromDbMap).toList();
   }
 
+  /// Closes the open database so the next access can open it again.
   Future<void> close() async {
     await _database?.close();
     _database = null;

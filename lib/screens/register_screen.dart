@@ -12,16 +12,19 @@ class RegisterScreen extends StatefulWidget {
   final ScanRepository? repository;
   final AuthRepository? authRepository;
 
+  /// Creates account registration with optional repository dependencies.
   const RegisterScreen({
     super.key,
     this.repository,
     this.authRepository,
   });
 
+  /// Creates state for registration input and validation.
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
+/// Validates registration fields and manages account creation.
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -35,10 +38,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscureConfirm = true;
   String? _error;
 
+  /// The supplied scan repository or its app-wide instance.
   ScanRepository get _scanRepo => widget.repository ?? ScanRepository.instance;
+
+  /// The supplied authentication repository or its app-wide instance.
   AuthRepository get _authRepo =>
       widget.authRepository ?? AuthRepository.instance;
 
+  /// Releases all text controllers used by the registration form.
   @override
   void dispose() {
     _nameController.dispose();
@@ -49,6 +56,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  /// Validates account details, registers the grower, and opens the app.
   Future<void> _submit() async {
     if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
@@ -92,6 +100,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  /// Builds the account fields, validation feedback, and submit action.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -115,14 +124,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Join ${AppConstants.appName}',
-                      style: theme.textTheme.headlineMedium,
-                      textAlign: TextAlign.center
-                    ),
-                   
+                    Text('Join ${AppConstants.appName}',
+                        style: theme.textTheme.headlineMedium,
+                        textAlign: TextAlign.center),
                     const SizedBox(height: AppConstants.spaceLg),
-
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(AppConstants.spaceLg),
@@ -299,7 +304,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: AppConstants.spaceMd),
                     Wrap(
                       alignment: WrapAlignment.center,

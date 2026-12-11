@@ -7,11 +7,13 @@ import '../widgets/app_buttons.dart';
 import 'login_screen.dart';
 import 'navigation.dart';
 
+/// Content data for one page in the onboarding carousel.
 class _OnboardPage {
   final String imageAsset;
   final String title;
   final String description;
 
+  /// Creates a page from an image asset, title, and explanatory text.
   const _OnboardPage({
     required this.imageAsset,
     required this.title,
@@ -25,12 +27,14 @@ class LandingScreen extends StatefulWidget {
   final ScanRepository? repository;
   final AuthRepository? authRepository;
 
+  /// Creates onboarding with optional repositories for test injection.
   const LandingScreen({
     super.key,
     this.repository,
     this.authRepository,
   });
 
+  /// Creates state for onboarding page navigation.
   @override
   State<LandingScreen> createState() => _LandingScreenState();
 }
@@ -60,6 +64,7 @@ class _LandingScreenState extends State<LandingScreen> {
     ),
   ];
 
+  /// Persists onboarding completion and routes to login or the main app.
   Future<void> _finishOnboarding() async {
     final repo = widget.repository ?? ScanRepository.instance;
     final authRepo = widget.authRepository ?? AuthRepository.instance;
@@ -76,6 +81,7 @@ class _LandingScreenState extends State<LandingScreen> {
     );
   }
 
+  /// Advances to the next page or finishes onboarding on the final page.
   void _next() {
     if (_index == _pages.length - 1) {
       _finishOnboarding();
@@ -87,12 +93,14 @@ class _LandingScreenState extends State<LandingScreen> {
     }
   }
 
+  /// Releases the page controller when onboarding closes.
   @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
   }
 
+  /// Builds the swipeable onboarding pages and progress controls.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

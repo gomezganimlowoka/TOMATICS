@@ -12,8 +12,10 @@ import '../services/preferences_service.dart';
 class AuthException implements Exception {
   final String message;
 
+  /// Creates an authentication error with a message suitable for the UI.
   const AuthException(this.message);
 
+  /// Returns the message presented to the account UI.
   @override
   String toString() => message;
 }
@@ -21,6 +23,7 @@ class AuthException implements Exception {
 /// Manages local user registration, credential verification, and persistent
 /// sign-in sessions stored in SQLite and [PreferencesService].
 class AuthRepository extends ChangeNotifier {
+  /// Creates the repository with injectable persistence services for tests.
   AuthRepository({
     LocalDatabaseService? databaseService,
     PreferencesService? preferencesService,
@@ -39,8 +42,13 @@ class AuthRepository extends ChangeNotifier {
   UserAccount? _currentUser;
   bool _isInitialized = false;
 
+  /// The currently signed-in local account, or null when signed out.
   UserAccount? get currentUser => _currentUser;
+
+  /// Whether an account is currently active in this app instance.
   bool get isSignedIn => _currentUser != null;
+
+  /// Whether startup session restoration has completed.
   bool get isInitialized => _isInitialized;
 
   /// Restores any active signed-in session from local storage.
@@ -176,8 +184,10 @@ class AuthRepository extends ChangeNotifier {
     await _prefs.setSessionLastActivity(DateTime.now());
   }
 
+  /// Trims and lowercases email input before storage and comparison.
   static String _normalizeEmail(String email) => email.trim().toLowerCase();
 
+  /// Creates a unique local account identifier using time and random bytes.
   static String _generateUserId(DateTime now) {
     final random = Random.secure();
     final suffix = List<int>.generate(4, (_) => random.nextInt(256))
@@ -186,12 +196,14 @@ class AuthRepository extends ChangeNotifier {
     return 'usr_${now.microsecondsSinceEpoch}_$suffix';
   }
 
+  /// Generates random salt bytes for password hashing.
   static String _generateSalt() {
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
     return base64UrlEncode(bytes);
   }
 
+  /// Hashes a password with its per-account salt and repeated SHA-256 rounds.
   static String _hashPassword(String password, String salt) {
     List<int> digest = utf8.encode('$salt:$password');
     for (var i = 0; i < _hashIterations; i++) {
@@ -200,6 +212,7 @@ class AuthRepository extends ChangeNotifier {
     return base64UrlEncode(digest);
   }
 
+  /// Compares hashes without exiting early when individual bytes differ.
   static bool _constantTimeEquals(String a, String b) {
     final bytesA = utf8.encode(a);
     final bytesB = utf8.encode(b);

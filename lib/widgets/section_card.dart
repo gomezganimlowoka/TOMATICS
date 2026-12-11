@@ -8,6 +8,7 @@ class SectionCard extends StatelessWidget {
   final String content;
   final Color? accentColor;
 
+  /// Creates a titled information card with an icon and explanatory content.
   const SectionCard({
     super.key,
     required this.title,
@@ -16,6 +17,7 @@ class SectionCard extends StatelessWidget {
     this.accentColor,
   });
 
+  /// Builds the section heading and its associated text content.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

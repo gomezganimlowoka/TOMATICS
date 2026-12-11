@@ -7,23 +7,28 @@ import '../widgets/status_badge.dart';
 /// Material 3 Disease Guide powered directly by [DiseaseCatalog] so all 11
 /// detectable tomato conditions stay in sync with the ML model.
 class GuideScreen extends StatefulWidget {
+  /// Creates the searchable catalog of tomato conditions.
   const GuideScreen({super.key});
 
+  /// Creates state for the guide's text and category filters.
   @override
   State<GuideScreen> createState() => _GuideScreenState();
 }
 
+/// Filters catalog entries and owns the guide search controller.
 class _GuideScreenState extends State<GuideScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   DiseaseCategory? _selectedCategory;
 
+  /// Releases the search controller owned by this screen.
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
+  /// Applies the current category and text filters to the disease catalog.
   List<DiseaseInfo> get _filteredDiseases {
     final query = _searchQuery.trim().toLowerCase();
     return DiseaseCatalog.guideItems.where((d) {
@@ -37,6 +42,7 @@ class _GuideScreenState extends State<GuideScreen> {
     }).toList();
   }
 
+  /// Builds the search controls and expandable disease list.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -147,18 +153,23 @@ class _GuideScreenState extends State<GuideScreen> {
   }
 }
 
+/// Expandable summary card for one disease guide entry.
 class _DiseaseCard extends StatefulWidget {
   final DiseaseInfo disease;
 
+  /// Creates a card for [disease].
   const _DiseaseCard({required this.disease});
 
+  /// Creates state that tracks whether the disease details are expanded.
   @override
   State<_DiseaseCard> createState() => _DiseaseCardState();
 }
 
+/// Tracks and renders the expanded details of a disease card.
 class _DiseaseCardState extends State<_DiseaseCard> {
   bool _expanded = false;
 
+  /// Builds the summary row and optional care information.
   @override
   Widget build(BuildContext context) {
     final d = widget.disease;
@@ -253,6 +264,7 @@ class _DiseaseCardState extends State<_DiseaseCard> {
     );
   }
 
+  /// Builds one labeled paragraph in the expanded disease details.
   Widget _infoBlock(BuildContext context, String label, String text) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;

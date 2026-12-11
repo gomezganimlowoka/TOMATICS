@@ -11,6 +11,7 @@ import 'package:tomatic/services/image_storage_service.dart';
 import 'package:tomatic/services/local_database_service.dart';
 import 'package:tomatic/services/preferences_service.dart';
 
+/// Exercises SQLite records, preferences, and scan repository persistence.
 void main() {
   sqfliteFfiInit();
 
@@ -28,7 +29,8 @@ void main() {
       await dbService.close();
     });
 
-    test('inserts, queries, searches, updates, and deletes scan records', () async {
+    test('inserts, queries, searches, updates, and deletes scan records',
+        () async {
       final now = DateTime(2026, 11, 27, 10, 30);
       final record1 = ScanRecord(
         id: 'scan-1',
@@ -67,7 +69,8 @@ void main() {
       expect(all.length, equals(2));
       expect(all.first.id, equals('scan-2')); // ordered DESC by created_at
 
-      final searchMatches = await dbService.getAllScans(searchQuery: 'Greenhouse');
+      final searchMatches =
+          await dbService.getAllScans(searchQuery: 'Greenhouse');
       expect(searchMatches.length, equals(1));
       expect(searchMatches.first.id, equals('scan-1'));
 
@@ -141,7 +144,9 @@ void main() {
       }
     });
 
-    test('saves scan with durable image copy, updates stats, and deletes cleanly', () async {
+    test(
+        'saves scan with durable image copy, updates stats, and deletes cleanly',
+        () async {
       final sourceImage = File('${tempDir.path}/temp_capture.jpg');
       await sourceImage.writeAsBytes([1, 2, 3, 4]);
 

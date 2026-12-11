@@ -23,6 +23,7 @@ class ResultsScreen extends StatefulWidget {
   final String? initialPlantName;
   final ScanRepository? repository;
 
+  /// Creates results for a scan that has already been saved locally.
   const ResultsScreen.fromRecord({
     super.key,
     required ScanRecord this.record,
@@ -31,6 +32,7 @@ class ResultsScreen extends StatefulWidget {
         results = null,
         initialPlantName = null;
 
+  /// Creates results for a temporary scan that can be saved later.
   const ResultsScreen.unsaved({
     super.key,
     required File this.image,
@@ -39,27 +41,34 @@ class ResultsScreen extends StatefulWidget {
     this.repository,
   }) : record = null;
 
+  /// Creates state for the scan's editable and saved details.
   @override
   State<ResultsScreen> createState() => _ResultsScreenState();
 }
 
+/// Handles scan actions and renders diagnosis details for saved or new scans.
 class _ResultsScreenState extends State<ResultsScreen> {
   ScanRecord? _savedRecord;
   bool _saving = false;
 
+  /// The supplied scan repository or its app-wide instance.
   ScanRepository get _repo => widget.repository ?? ScanRepository.instance;
 
+  /// Initializes the local copy of any saved scan record.
   @override
   void initState() {
     super.initState();
     _savedRecord = widget.record;
   }
 
+  /// Returns predictions from the saved record or the temporary scan.
   List<PredictionResult> get _predictions =>
       _savedRecord?.predictions ?? widget.results ?? const [];
 
+  /// Returns the stored image path or the selected temporary image path.
   String? get _imagePath => _savedRecord?.imagePath ?? widget.image?.path;
 
+  /// Persists an unsaved scan and updates the result view to saved state.
   Future<void> _saveCurrentScan() async {
     if (_savedRecord != null || widget.image == null || _saving) return;
     setState(() => _saving = true);
@@ -79,6 +88,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     }
   }
 
+  /// Toggles the saved scan's bookmark status.
   Future<void> _toggleBookmark() async {
     final record = _savedRecord;
     if (record == null) return;
@@ -89,6 +99,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     if (mounted) setState(() => _savedRecord = updated);
   }
 
+  /// Toggles whether the grower has resolved the scan's issue.
   Future<void> _toggleResolved() async {
     final record = _savedRecord;
     if (record == null) return;
@@ -99,6 +110,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     if (mounted) setState(() => _savedRecord = updated);
   }
 
+  /// Edits plant and field notes for a saved scan.
   Future<void> _editMetadata() async {
     final record = _savedRecord;
     if (record == null) return;
@@ -172,6 +184,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     notesController.dispose();
   }
 
+  /// Confirms deletion and removes the scan and its local image.
   Future<void> _confirmDelete() async {
     final record = _savedRecord;
     if (record == null) return;
@@ -210,6 +223,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     }
   }
 
+  /// Builds the diagnosis, care guidance, metadata, and scan actions.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -528,12 +542,15 @@ class _ResultsScreenState extends State<ResultsScreen> {
   }
 }
 
+/// Displays the leaf photo at the top of the diagnosis result.
 class _HeroLeafImage extends StatelessWidget {
   final String? imagePath;
   final IconData icon;
 
+  /// Creates an image preview with a disease icon fallback.
   const _HeroLeafImage({required this.imagePath, required this.icon});
 
+  /// Builds the saved image or placeholder preview.
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -560,10 +577,14 @@ class _HeroLeafImage extends StatelessWidget {
   }
 }
 
+/// Fallback shown when the scan image is missing or cannot be decoded.
 class _MissingImagePlaceholder extends StatelessWidget {
   final IconData icon;
+
+  /// Creates the fallback with the icon for the diagnosed condition.
   const _MissingImagePlaceholder({required this.icon});
 
+  /// Builds the unavailable-image message.
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;

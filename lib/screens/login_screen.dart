@@ -12,16 +12,19 @@ class LoginScreen extends StatefulWidget {
   final ScanRepository? repository;
   final AuthRepository? authRepository;
 
+  /// Creates the sign-in form with optional repository dependencies.
   const LoginScreen({
     super.key,
     this.repository,
     this.authRepository,
   });
 
+  /// Creates state for login input and validation.
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+/// Validates credentials and manages sign-in progress and errors.
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
@@ -31,10 +34,14 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   String? _error;
 
+  /// The supplied scan repository or its app-wide instance.
   ScanRepository get _scanRepo => widget.repository ?? ScanRepository.instance;
+
+  /// The supplied authentication repository or its app-wide instance.
   AuthRepository get _authRepo =>
       widget.authRepository ?? AuthRepository.instance;
 
+  /// Releases text controllers owned by the sign-in form.
   @override
   void dispose() {
     _emailController.dispose();
@@ -42,6 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  /// Validates and submits credentials, then opens the main workspace.
   Future<void> _submit() async {
     if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
@@ -81,6 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Opens account creation while preserving the injected repositories.
   void _openRegister() {
     if (_isLoading) return;
     Navigator.of(context).push(
@@ -93,6 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// Builds the sign-in form and registration entry point.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

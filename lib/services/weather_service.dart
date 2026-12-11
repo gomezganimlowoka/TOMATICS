@@ -6,20 +6,26 @@ import 'package:http/http.dart' as http;
 
 import '../models/weather_forecast.dart';
 
+/// User-readable error raised when a weather request cannot be completed.
 class WeatherException implements Exception {
   final String message;
 
+  /// Creates a user-readable error raised by a weather request.
   const WeatherException(this.message);
 
+  /// Returns the message used by the UI when reporting this failure.
   @override
   String toString() => message;
 }
 
+/// Fetches geocoded places, current forecasts, and Malawi district outlooks.
 class WeatherService {
+  /// Creates the API client, allowing a mock client to be injected in tests.
   WeatherService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
 
+  /// Uses the device's current coordinates to fetch its forecast.
   Future<WeatherForecast> getLocalForecast() async {
     final position = await _getCurrentPosition();
     return getForecast(
@@ -28,6 +34,7 @@ class WeatherService {
     );
   }
 
+  /// Searches the Open-Meteo geocoder for places matching [query].
   Future<List<WeatherPlace>> searchLocations(String query) async {
     final trimmedQuery = query.trim();
     if (trimmedQuery.length < 2) return const [];
@@ -61,6 +68,7 @@ class WeatherService {
     }).toList();
   }
 
+  /// Fetches the next three days for all Malawi districts in one API request.
   Future<List<DistrictWeatherForecast>> getMalawiDistrictForecasts() async {
     final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
       'latitude':
@@ -102,6 +110,7 @@ class WeatherService {
     );
   }
 
+  /// Retrieves current conditions and a seven-day forecast for coordinates.
   Future<WeatherForecast> getForecast({
     required double latitude,
     required double longitude,
@@ -140,6 +149,7 @@ class WeatherService {
     );
   }
 
+  /// Converts Open-Meteo daily arrays into typed forecast-day records.
   List<WeatherDay> _parseDays(Map<String, dynamic> daily) {
     final dates = daily['time'] as List<dynamic>;
     final maxTemperatures = daily['temperature_2m_max'] as List<dynamic>;
@@ -160,6 +170,7 @@ class WeatherService {
     );
   }
 
+  /// Checks location permissions and returns a fresh device position.
   Future<Position> _getCurrentPosition() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const WeatherException(

@@ -18,6 +18,7 @@ class ScanRecord {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Creates a saved scan with its prediction, image, and field metadata.
   const ScanRecord({
     required this.id,
     required this.imagePath,
@@ -33,13 +34,17 @@ class ScanRecord {
     required this.updatedAt,
   });
 
+  /// Resolves the model's top label to its display and care information.
   DiseaseInfo get diseaseInfo => DiseaseCatalog.byLabel(topLabel);
 
+  /// Indicates whether the top prediction represents a healthy leaf.
   bool get isHealthy => diseaseInfo.isHealthy;
 
+  /// Flags unknown or below-threshold predictions as needing review.
   bool get isUncertain =>
       diseaseInfo.isUnknown || topConfidence < AppConstants.confidenceThreshold;
 
+  /// Copies this record while allowing optional metadata to be cleared.
   ScanRecord copyWith({
     String? id,
     String? imagePath,
@@ -72,6 +77,7 @@ class ScanRecord {
     );
   }
 
+  /// Converts the record into SQLite column values for persistence.
   Map<String, Object?> toDbMap() {
     return {
       'id': id,
@@ -89,11 +95,13 @@ class ScanRecord {
     };
   }
 
+  /// Rebuilds a scan record from SQLite values, including legacy defaults.
   factory ScanRecord.fromDbMap(Map<String, Object?> map) {
     final predictionsJson = (map['predictions_json'] as String?) ?? '[]';
     final topLabel = (map['top_label'] as String?) ?? 'Unknown';
     final topConfidence = ((map['top_confidence'] as num?) ?? 0.0).toDouble();
-    final parsedPredictions = PredictionResult.listFromJsonString(predictionsJson);
+    final parsedPredictions =
+        PredictionResult.listFromJsonString(predictionsJson);
 
     return ScanRecord(
       id: map['id'] as String,
@@ -107,7 +115,8 @@ class ScanRecord {
       notes: map['notes'] as String?,
       isBookmarked: ((map['is_bookmarked'] as int?) ?? 0) == 1,
       isResolved: ((map['is_resolved'] as int?) ?? 0) == 1,
-      modelVersion: (map['model_version'] as String?) ?? AppConstants.modelVersion,
+      modelVersion:
+          (map['model_version'] as String?) ?? AppConstants.modelVersion,
       createdAt: DateTime.fromMillisecondsSinceEpoch(
         (map['created_at'] as int?) ?? 0,
       ),

@@ -1,3 +1,4 @@
+/// A saved forecast location and its notification preference.
 class WeatherLocation {
   final String id;
   final String name;
@@ -6,6 +7,7 @@ class WeatherLocation {
   final bool alertsEnabled;
   final bool isUserSaved;
 
+  /// Creates one location that can be monitored for forecast updates.
   const WeatherLocation({
     required this.id,
     required this.name,
@@ -15,6 +17,7 @@ class WeatherLocation {
     this.isUserSaved = true,
   });
 
+  /// Creates an updated location while retaining all unchanged values.
   WeatherLocation copyWith({bool? alertsEnabled}) => WeatherLocation(
         id: id,
         name: name,
@@ -24,6 +27,7 @@ class WeatherLocation {
         isUserSaved: isUserSaved,
       );
 
+  /// Serializes the location for local preferences storage.
   Map<String, Object> toJson() => {
         'id': id,
         'name': name,
@@ -33,6 +37,7 @@ class WeatherLocation {
         'isUserSaved': isUserSaved,
       };
 
+  /// Restores a saved location, recognizing legacy auto-detected entries.
   factory WeatherLocation.fromJson(Map<String, dynamic> json) =>
       WeatherLocation(
         id: json['id'] as String,
@@ -45,6 +50,7 @@ class WeatherLocation {
       );
 }
 
+/// A geocoded place that can be added to the user's monitored locations.
 class WeatherPlace {
   final String name;
   final String? region;
@@ -52,6 +58,7 @@ class WeatherPlace {
   final double latitude;
   final double longitude;
 
+  /// Creates a geocoded place with optional region and country labels.
   const WeatherPlace({
     required this.name,
     required this.latitude,
@@ -60,6 +67,7 @@ class WeatherPlace {
     this.country,
   });
 
+  /// Combines the place, region, and country into a readable location label.
   String get displayName => [
         name,
         if (region != null && region!.isNotEmpty) region,
@@ -67,11 +75,13 @@ class WeatherPlace {
       ].join(', ');
 }
 
+/// Coordinates used to request the district-wide Malawi farm outlook.
 class MalawiDistrict {
   final String name;
   final double latitude;
   final double longitude;
 
+  /// Creates a district center used for a weather lookup.
   const MalawiDistrict({
     required this.name,
     required this.latitude,
@@ -79,6 +89,7 @@ class MalawiDistrict {
   });
 }
 
+/// District centers sent together in the nationwide forecast request.
 const malawiDistricts = [
   MalawiDistrict(name: 'Balaka', latitude: -14.98, longitude: 34.96),
   MalawiDistrict(name: 'Blantyre', latitude: -15.79, longitude: 35.00),
@@ -110,16 +121,19 @@ const malawiDistricts = [
   MalawiDistrict(name: 'Zomba', latitude: -15.39, longitude: 35.31),
 ];
 
+/// A three-day forecast associated with one Malawi district.
 class DistrictWeatherForecast {
   final MalawiDistrict district;
   final List<WeatherDay> days;
 
+  /// Associates one district with its daily forecast values.
   const DistrictWeatherForecast({
     required this.district,
     required this.days,
   });
 }
 
+/// Agricultural weather values for a single forecast day.
 class WeatherDay {
   final DateTime date;
   final double minTemperature;
@@ -127,6 +141,7 @@ class WeatherDay {
   final int rainProbability;
   final int weatherCode;
 
+  /// Creates a daily forecast with temperature, rain, and weather-code data.
   const WeatherDay({
     required this.date,
     required this.minTemperature,
@@ -136,6 +151,7 @@ class WeatherDay {
   });
 }
 
+/// Current conditions and daily forecast for one saved location.
 class WeatherForecast {
   final double latitude;
   final double longitude;
@@ -145,6 +161,7 @@ class WeatherForecast {
   final double windSpeed;
   final List<WeatherDay> days;
 
+  /// Creates current conditions and daily values for one coordinate pair.
   const WeatherForecast({
     required this.latitude,
     required this.longitude,
@@ -156,13 +173,16 @@ class WeatherForecast {
   });
 }
 
+/// A concise change detected between two location forecasts.
 class WeatherChange {
   final String title;
   final String message;
 
+  /// Creates a short alert title and message for a detected change.
   const WeatherChange({required this.title, required this.message});
 }
 
+/// Returns the first notable condition, temperature, or rain change.
 WeatherChange? detectWeatherChange(
   WeatherForecast previous,
   WeatherForecast next,
@@ -199,6 +219,7 @@ WeatherChange? detectWeatherChange(
   return null;
 }
 
+/// Converts a WMO weather code into a short human-readable description.
 String weatherDescription(int code) => switch (code) {
       0 => 'clear skies',
       1 => 'mostly clear skies',

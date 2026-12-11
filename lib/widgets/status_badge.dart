@@ -8,6 +8,7 @@ class StatusBadge extends StatelessWidget {
   final Color color;
   final IconData? icon;
 
+  /// Creates a badge with an explicit label, color, and optional icon.
   const StatusBadge({
     super.key,
     required this.label,
@@ -15,6 +16,7 @@ class StatusBadge extends StatelessWidget {
     this.icon,
   });
 
+  /// Creates a badge whose color and label reflect prediction confidence.
   factory StatusBadge.confidence(double confidence) {
     final color = AppColors.confidenceColor(confidence);
     return StatusBadge(
@@ -23,6 +25,7 @@ class StatusBadge extends StatelessWidget {
     );
   }
 
+  /// Creates a badge using the semantic color for a disease severity.
   factory StatusBadge.severity(DiseaseSeverity severity) {
     final color = switch (severity) {
       DiseaseSeverity.none => AppColors.success,
@@ -36,6 +39,7 @@ class StatusBadge extends StatelessWidget {
     );
   }
 
+  /// Builds a compact pill that remains legible in both theme modes.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

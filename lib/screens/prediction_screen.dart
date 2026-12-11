@@ -16,16 +16,19 @@ class PredictionScreen extends StatefulWidget {
   final ScanRepository? repository;
   final VoidCallback? onNavigateToHistory;
 
+  /// Creates the scanner with optional repository and history navigation.
   const PredictionScreen({
     super.key,
     this.repository,
     this.onNavigateToHistory,
   });
 
+  /// Creates state for image selection and inference.
   @override
   State<PredictionScreen> createState() => _PredictionScreenState();
 }
 
+/// Coordinates photo selection, model inference, and result navigation.
 class _PredictionScreenState extends State<PredictionScreen> {
   final ImagePicker _picker = ImagePicker();
   final TextEditingController _plantController = TextEditingController();
@@ -34,14 +37,17 @@ class _PredictionScreenState extends State<PredictionScreen> {
   bool _isAnalyzing = false;
   String? _error;
 
+  /// The supplied scan repository or its app-wide instance.
   ScanRepository get _repo => widget.repository ?? ScanRepository.instance;
 
+  /// Releases the plant-name controller when leaving the scanner.
   @override
   void dispose() {
     _plantController.dispose();
     super.dispose();
   }
 
+  /// Requests a photo from [source] and records any access error for the UI.
   Future<void> _pickImage(ImageSource source) async {
     setState(() => _error = null);
     try {
@@ -63,6 +69,7 @@ class _PredictionScreenState extends State<PredictionScreen> {
     }
   }
 
+  /// Shows the camera/gallery chooser unless analysis is already running.
   Future<void> _showSourceSheet() async {
     if (_isAnalyzing) return;
     await showModalBottomSheet<void>(
@@ -100,6 +107,7 @@ class _PredictionScreenState extends State<PredictionScreen> {
     );
   }
 
+  /// Runs on-device inference and opens a saved or temporary result view.
   Future<void> _analyze() async {
     final image = _selectedImage;
     if (image == null) return;
@@ -167,6 +175,7 @@ class _PredictionScreenState extends State<PredictionScreen> {
     }
   }
 
+  /// Builds photo controls, plant metadata, and the analysis action.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -200,9 +209,8 @@ class _PredictionScreenState extends State<PredictionScreen> {
               padding: const EdgeInsets.all(AppConstants.spaceLg),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight:
-                      (constraints.maxHeight - AppConstants.spaceLg * 2)
-                          .clamp(0, double.infinity),
+                  minHeight: (constraints.maxHeight - AppConstants.spaceLg * 2)
+                      .clamp(0, double.infinity),
                 ),
                 child: IntrinsicHeight(
                   child: Column(
@@ -353,9 +361,12 @@ class _PredictionScreenState extends State<PredictionScreen> {
   }
 }
 
+/// Placeholder shown until the user chooses or captures a leaf photo.
 class _EmptyImageState extends StatelessWidget {
+  /// Creates the scanner's unselected-image placeholder.
   const _EmptyImageState();
 
+  /// Builds the prompt to select a photo.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

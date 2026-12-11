@@ -7,6 +7,7 @@ class TipTile extends StatelessWidget {
   final String title;
   final String description;
 
+  /// Creates a compact illustration, title, and tip description row.
   const TipTile({
     super.key,
     required this.icon,
@@ -14,6 +15,7 @@ class TipTile extends StatelessWidget {
     required this.description,
   });
 
+  /// Builds the visual tip card used in the scan guidance.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

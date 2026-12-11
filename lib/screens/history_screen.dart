@@ -8,6 +8,7 @@ import '../widgets/app_buttons.dart';
 import '../widgets/scan_record_card.dart';
 import 'results_screen.dart';
 
+/// Available category filters for saved scan history.
 enum _HistoryFilter {
   all('All'),
   bookmarked('Bookmarked'),
@@ -16,6 +17,8 @@ enum _HistoryFilter {
   resolved('Resolved');
 
   final String label;
+
+  /// Creates a filter option with its display label.
   const _HistoryFilter(this.label);
 }
 
@@ -25,29 +28,35 @@ class HistoryScreen extends StatefulWidget {
   final ScanRepository? repository;
   final VoidCallback? onStartScan;
 
+  /// Creates history with optional repository and scan-launch callback.
   const HistoryScreen({
     super.key,
     this.repository,
     this.onStartScan,
   });
 
+  /// Creates state for search and history filtering.
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
 }
 
+/// Owns the history search field and applies the selected filter.
 class _HistoryScreenState extends State<HistoryScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   _HistoryFilter _filter = _HistoryFilter.all;
 
+  /// The supplied repository or the app-wide scan repository.
   ScanRepository get _repo => widget.repository ?? ScanRepository.instance;
 
+  /// Releases the text controller used by the search field.
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
+  /// Filters scans by category and by searchable disease/plant/notes text.
   List<ScanRecord> _applyFilters(List<ScanRecord> records) {
     final normalizedQuery = _query.trim().toLowerCase();
 
@@ -76,6 +85,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }).toList();
   }
 
+  /// Builds search, filter chips, and the matching scan list.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -245,11 +255,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
+/// Empty-state panel shown when no scans match the current history view.
 class _EmptyHistoryState extends StatelessWidget {
   final VoidCallback? onStartScan;
 
+  /// Creates the empty state with an optional scan action.
   const _EmptyHistoryState({this.onStartScan});
 
+  /// Builds the empty-state message and optional action.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

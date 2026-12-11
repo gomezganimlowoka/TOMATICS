@@ -13,6 +13,7 @@ import '../services/preferences_service.dart';
 /// Single source of truth for locally persisted scans and user preferences.
 /// Notifies listening screens whenever scans or settings change.
 class ScanRepository extends ChangeNotifier {
+  /// Creates the repository with injectable local storage services.
   ScanRepository({
     LocalDatabaseService? databaseService,
     ImageStorageService? imageStorageService,
@@ -34,14 +35,28 @@ class ScanRepository extends ChangeNotifier {
   bool _autoSaveScans = true;
   bool _onboardingCompleted = false;
 
+  /// Returns an immutable view of all loaded scan records.
   List<ScanRecord> get scans => List.unmodifiable(_scans);
+
+  /// Computes dashboard counts from the currently loaded records.
   ScanStats get stats => ScanStats.fromRecords(_scans);
+
+  /// Whether initial preferences and scan records have been loaded.
   bool get isInitialized => _isInitialized;
+
+  /// Whether repository initialization is currently in progress.
   bool get isLoading => _isLoading;
+
+  /// The selected app-wide theme mode.
   ThemeMode get themeMode => _themeMode;
+
+  /// Whether newly analyzed scans should be saved automatically.
   bool get autoSaveScans => _autoSaveScans;
+
+  /// Whether the introductory onboarding flow has been completed.
   bool get onboardingCompleted => _onboardingCompleted;
 
+  /// Returns the newest three scans for the home screen.
   List<ScanRecord> get recentScans => _scans.take(3).toList(growable: false);
 
   /// Loads preferences and all saved scan records from local storage.
@@ -60,6 +75,7 @@ class ScanRepository extends ChangeNotifier {
     }
   }
 
+  /// Reloads scans from SQLite and notifies screens of the new list.
   Future<void> refreshScans() async {
     _scans = await _db.getAllScans();
     notifyListeners();
@@ -105,6 +121,7 @@ class ScanRepository extends ChangeNotifier {
     return record;
   }
 
+  /// Updates editable metadata and status flags for one saved scan.
   Future<ScanRecord> updateScanDetails({
     required String id,
     String? plantName,
@@ -143,16 +160,19 @@ class ScanRepository extends ChangeNotifier {
     return updated;
   }
 
+  /// Flips the bookmark state for the scan with [id].
   Future<void> toggleBookmark(String id) async {
     final record = _scans.firstWhere((s) => s.id == id);
     await updateScanDetails(id: id, isBookmarked: !record.isBookmarked);
   }
 
+  /// Flips the resolved state for the scan with [id].
   Future<void> toggleResolved(String id) async {
     final record = _scans.firstWhere((s) => s.id == id);
     await updateScanDetails(id: id, isResolved: !record.isResolved);
   }
 
+  /// Deletes the scan row and its managed image, then refreshes listeners.
   Future<void> deleteScan(String id) async {
     final index = _scans.indexWhere((s) => s.id == id);
     if (index == -1) return;
@@ -166,6 +186,7 @@ class ScanRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Deletes every scan and associated image from local storage.
   Future<void> clearHistory() async {
     await _db.clearAllScans();
     await _images.clearAllImages();
@@ -173,6 +194,7 @@ class ScanRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Updates and persists the app theme, notifying listeners on change.
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
@@ -180,6 +202,7 @@ class ScanRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Updates and persists whether new scan results are saved automatically.
   Future<void> setAutoSaveScans(bool enabled) async {
     if (_autoSaveScans == enabled) return;
     _autoSaveScans = enabled;
@@ -187,6 +210,7 @@ class ScanRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Stores the onboarding state and refreshes listening screens.
   Future<void> setOnboardingCompleted(bool completed) async {
     _onboardingCompleted = completed;
     await _prefs.setOnboardingCompleted(completed);

@@ -9,11 +9,13 @@ import 'repositories/scan_repository.dart';
 import 'screens/login_screen.dart';
 import 'screens/splash_screen.dart';
 
+/// Initializes Flutter bindings and starts the Tomatic application.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const TomaticApp());
 }
 
+/// Root application widget with injectable repositories for tests.
 class TomaticApp extends StatefulWidget {
   final ScanRepository? repository;
   final AuthRepository? authRepository;
@@ -26,26 +28,33 @@ class TomaticApp extends StatefulWidget {
     this.home,
   });
 
+  /// Creates the state that manages app-wide session activity.
   @override
   State<TomaticApp> createState() => _TomaticAppState();
 }
 
+/// Coordinates app navigation, theme updates, and signed-in session expiry.
 class _TomaticAppState extends State<TomaticApp> with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   Timer? _inactivityTimer;
   DateTime? _pausedAt;
   DateTime _lastRecordedActivity = DateTime.now();
 
+  /// The app's injected scan repository or its shared instance.
   ScanRepository get _repo => widget.repository ?? ScanRepository.instance;
+
+  /// The app's injected authentication repository or its shared instance.
   AuthRepository get _authRepo =>
       widget.authRepository ?? AuthRepository.instance;
 
+  /// Registers for lifecycle changes and starts observing app state.
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
   }
 
+  /// Removes lifecycle observation and cancels the session timer.
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -53,6 +62,7 @@ class _TomaticAppState extends State<TomaticApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Pauses or restores the inactivity timer as the app enters lifecycle states.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
@@ -76,6 +86,7 @@ class _TomaticAppState extends State<TomaticApp> with WidgetsBindingObserver {
     }
   }
 
+  /// Extends the signed-in session after user interaction.
   void _recordActivity() {
     if (!_authRepo.isSignedIn) return;
     _resetInactivityTimer();
@@ -87,6 +98,7 @@ class _TomaticAppState extends State<TomaticApp> with WidgetsBindingObserver {
     }
   }
 
+  /// Restarts the idle timeout and persists activity when needed.
   void _resetInactivityTimer() {
     _inactivityTimer?.cancel();
     if (!_authRepo.isSignedIn) return;
@@ -97,6 +109,7 @@ class _TomaticAppState extends State<TomaticApp> with WidgetsBindingObserver {
     );
   }
 
+  /// Persists activity at most once per 30 seconds.
   void _ensurePersistedActivity() {
     final now = DateTime.now();
     if (now.difference(_lastRecordedActivity) >= const Duration(seconds: 30)) {
@@ -105,6 +118,7 @@ class _TomaticAppState extends State<TomaticApp> with WidgetsBindingObserver {
     }
   }
 
+  /// Signs out an idle user and returns navigation to the login screen.
   Future<void> _expireSession() async {
     _inactivityTimer?.cancel();
     _inactivityTimer = null;
@@ -123,6 +137,7 @@ class _TomaticAppState extends State<TomaticApp> with WidgetsBindingObserver {
     );
   }
 
+  /// Builds the app shell and propagates repository changes to the UI.
   @override
   Widget build(BuildContext context) {
     return Listener(

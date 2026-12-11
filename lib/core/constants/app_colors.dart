@@ -40,6 +40,7 @@ class AppColors {
   static const Color darkError = Color(0xFFFCA5A5);
   static const Color darkLow = Color(0xFF7DD3FC);
 
+  /// Maps semantic status colors to higher-contrast variants in dark mode.
   static Color statusColor(Color color, Brightness brightness) {
     if (brightness == Brightness.dark) {
       if (color == success) return darkSuccess;

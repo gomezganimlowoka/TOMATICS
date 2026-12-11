@@ -7,6 +7,7 @@ class PrimaryButton extends StatelessWidget {
   final IconData? icon;
   final bool loading;
 
+  /// Creates a primary action with optional progress and leading icon.
   const PrimaryButton({
     super.key,
     required this.label,
@@ -15,6 +16,7 @@ class PrimaryButton extends StatelessWidget {
     this.loading = false,
   });
 
+  /// Builds the filled button and switches its content while loading.
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -55,6 +57,7 @@ class SecondaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
 
+  /// Creates an outlined action used for secondary choices.
   const SecondaryButton({
     super.key,
     required this.label,
@@ -62,6 +65,7 @@ class SecondaryButton extends StatelessWidget {
     this.icon,
   });
 
+  /// Builds the outlined button with its optional icon and label.
   @override
   Widget build(BuildContext context) {
     return OutlinedButton(

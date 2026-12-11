@@ -10,6 +10,8 @@ enum DiseaseCategory {
   unknown('Unclassified');
 
   final String label;
+
+  /// Creates a disease category with its user-facing label.
   const DiseaseCategory(this.label);
 }
 
@@ -21,6 +23,8 @@ enum DiseaseSeverity {
   high('High risk');
 
   final String label;
+
+  /// Creates a severity level with its display label.
   const DiseaseSeverity(this.label);
 }
 
@@ -41,6 +45,7 @@ class DiseaseInfo {
   final String management;
   final String prevention;
 
+  /// Creates the information shown for one model classification.
   const DiseaseInfo({
     required this.label,
     this.aliases = const [],
@@ -170,7 +175,10 @@ class DiseaseCatalog {
     ),
     DiseaseInfo(
       label: 'Spider_mites Two-spotted_spider_mite',
-      aliases: ['Tomato___Spider_mites Two-spotted_spider_mite', 'Spider mites'],
+      aliases: [
+        'Tomato___Spider_mites Two-spotted_spider_mite',
+        'Spider mites'
+      ],
       displayName: 'Two-Spotted Spider Mite',
       pathogen: 'Tetranychus urticae',
       category: DiseaseCategory.pest,
@@ -317,9 +325,11 @@ class DiseaseCatalog {
   ];
 
   /// Diseases shown in the educational Disease Guide (excludes the `Unknown` fallback class).
+  /// Returns catalog entries suitable for the educational guide.
   static List<DiseaseInfo> get guideItems =>
       all.where((d) => !d.isUnknown).toList(growable: false);
 
+  /// Normalizes labels so spaces and underscores compare consistently.
   static String _normalize(String value) =>
       value.trim().toLowerCase().replaceAll(RegExp(r'[\s_]+'), ' ');
 
@@ -344,7 +354,8 @@ class DiseaseCatalog {
       cause: 'Unknown.',
       management:
           'Consider retaking the photo or consulting a local agricultural extension officer.',
-      prevention: 'Monitor plant health regularly and keep foliage clean and dry.',
+      prevention:
+          'Monitor plant health regularly and keep foliage clean and dry.',
     );
   }
 }

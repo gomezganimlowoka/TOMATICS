@@ -14,6 +14,7 @@ class ScanRecordCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onBookmarkToggle;
 
+  /// Creates a tappable summary card for a saved scan.
   const ScanRecordCard({
     super.key,
     required this.record,
@@ -21,6 +22,7 @@ class ScanRecordCard extends StatelessWidget {
     this.onBookmarkToggle,
   });
 
+  /// Builds a scan summary with diagnosis, date, and optional metadata.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -117,8 +119,10 @@ class _ScanThumbnail extends StatelessWidget {
   final String imagePath;
   final IconData icon;
 
+  /// Creates a thumbnail that uses a disease icon when the image is missing.
   const _ScanThumbnail({required this.imagePath, required this.icon});
 
+  /// Builds the saved image preview or a safe icon placeholder.
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -148,12 +152,14 @@ class _MiniTag extends StatelessWidget {
   final String label;
   final Color color;
 
+  /// Creates a small metadata marker with a semantic color.
   const _MiniTag({
     required this.icon,
     required this.label,
     required this.color,
   });
 
+  /// Builds the compact icon-and-label marker.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
