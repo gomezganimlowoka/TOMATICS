@@ -39,11 +39,9 @@ subprojects {
             android.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
             android.compileOptions.targetCompatibility = JavaVersion.VERSION_17
 
-            // tflite_flutter hardcodes compileSdk = 31 in its own build.gradle,
-            // but its transitive AndroidX deps (fragment, lifecycle, core-ktx,
-            // etc.) require compileSdk 34+. Force it up so AAR metadata checks
-            // pass. Safe to set here since AGP tasks haven't been created yet.
-            android.compileSdkVersion(36)
+            // Some Flutter plugins hardcode an older compileSdk; keep them
+            // aligned with the app so their AndroidX dependencies pass AAR metadata checks.
+            android.compileSdkVersion(37)
         }
 
         tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {

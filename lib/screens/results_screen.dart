@@ -221,6 +221,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
     final info = DiseaseCatalog.byLabel(top.label);
     final isLowConfidence =
         info.isUnknown || top.confidence < AppConstants.confidenceThreshold;
+    final warningColor =
+        AppColors.statusColor(AppColors.warning, theme.brightness);
+    final successColor =
+        AppColors.statusColor(AppColors.success, theme.brightness);
 
     final saved = _savedRecord;
     final plantLabel = saved?.plantName ?? widget.initialPlantName;
@@ -271,8 +275,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
             children: [
               _HeroLeafImage(imagePath: _imagePath, icon: info.icon),
               const SizedBox(height: AppConstants.spaceMd),
-
-              if (saved != null || (plantLabel != null && plantLabel.isNotEmpty))
+              if (saved != null ||
+                  (plantLabel != null && plantLabel.isNotEmpty))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Wrap(
@@ -297,7 +301,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     ],
                   ),
                 ),
-
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -305,7 +308,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(info.displayName, style: theme.textTheme.headlineMedium),
+                        Text(info.displayName,
+                            style: theme.textTheme.headlineMedium),
                         const SizedBox(height: 2),
                         Text(
                           '${info.category.label} • ${info.pathogen}',
@@ -319,7 +323,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -341,24 +344,23 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     ),
                 ],
               ),
-
               if (isLowConfidence) ...[
                 const SizedBox(height: AppConstants.spaceMd),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.14),
+                    color: warningColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(AppConstants.radiusMd),
                     border: Border.all(
-                      color: AppColors.warning.withValues(alpha: 0.35),
+                      color: warningColor.withValues(alpha: 0.35),
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.warning_amber_rounded,
                         size: 20,
-                        color: AppColors.warning,
+                        color: warningColor,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -375,7 +377,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
                   ),
                 ),
               ],
-
               if (saved != null) ...[
                 const SizedBox(height: AppConstants.spaceMd),
                 Card(
@@ -403,9 +404,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                   ),
                 ),
               ],
-
               const SizedBox(height: AppConstants.spaceLg),
-
               if (!info.isHealthy) ...[
                 SectionCard(
                   title: 'Symptoms',
@@ -431,23 +430,22 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 SectionCard(
                   title: 'Leaf Observation',
                   icon: Icons.check_circle_rounded,
-                  accentColor: AppColors.success,
+                  accentColor: successColor,
                   content: info.symptoms,
                 ),
                 SectionCard(
                   title: 'Recommended Upkeep',
                   icon: Icons.eco_rounded,
-                  accentColor: AppColors.success,
+                  accentColor: successColor,
                   content: info.management,
                 ),
                 SectionCard(
                   title: 'Prevention',
                   icon: Icons.shield_outlined,
-                  accentColor: AppColors.success,
+                  accentColor: successColor,
                   content: info.prevention,
                 ),
               ],
-
               if (predictions.length > 1) ...[
                 const SizedBox(height: AppConstants.spaceSm),
                 Card(
@@ -494,7 +492,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                   child: LinearProgressIndicator(
                                     value: p.confidence.clamp(0.0, 1.0),
                                     minHeight: 6,
-                                    backgroundColor: scheme.surfaceContainerHigh,
+                                    backgroundColor:
+                                        scheme.surfaceContainerHigh,
                                   ),
                                 ),
                               ],
@@ -506,7 +505,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
                   ),
                 ),
               ],
-
               const SizedBox(height: AppConstants.spaceLg),
               if (saved == null) ...[
                 PrimaryButton(
@@ -553,7 +551,8 @@ class _HeroLeafImage extends StatelessWidget {
             ? Image.file(
                 file,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _MissingImagePlaceholder(icon: icon),
+                errorBuilder: (_, __, ___) =>
+                    _MissingImagePlaceholder(icon: icon),
               )
             : _MissingImagePlaceholder(icon: icon),
       ),

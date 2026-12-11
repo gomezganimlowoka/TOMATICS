@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../core/constants/app_constants.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/scan_repository.dart';
 import '../widgets/app_buttons.dart';
+import 'login_screen.dart';
 import 'navigation.dart';
 
 class _OnboardPage {
-  final IconData icon;
-  final String imagePath;
+  final String imageAsset;
   final String title;
   final String description;
 
   const _OnboardPage({
-    required this.icon,
-    required this.imagePath,
+    required this.imageAsset,
     required this.title,
     required this.description,
   });
@@ -23,8 +23,13 @@ class _OnboardPage {
 /// so returning growers jump directly into the main workspace.
 class LandingScreen extends StatefulWidget {
   final ScanRepository? repository;
+  final AuthRepository? authRepository;
 
-  const LandingScreen({super.key, this.repository});
+  const LandingScreen({
+    super.key,
+    this.repository,
+    this.authRepository,
+  });
 
   @override
   State<LandingScreen> createState() => _LandingScreenState();
@@ -36,22 +41,19 @@ class _LandingScreenState extends State<LandingScreen> {
 
   static const List<_OnboardPage> _pages = [
     _OnboardPage(
-      imagePath: 'assets/images/Camera.png',
-      icon: Icons.camera_alt_outlined,
+      imageAsset: 'assets/images/Camera.png',
       title: 'Snap a photo of any leaf',
       description:
           'Use your camera or pick an existing photo of a tomato plant leaf to get started.',
     ),
     _OnboardPage(
-      imagePath: 'assets/images/AI.png',
-      icon: Icons.smart_toy_outlined,
+      imageAsset: 'assets/images/AI.png',
       title: 'On-device AI detection',
       description:
           'A lightweight model analyzes the leaf right on your phone — fast, private, and offline.',
     ),
     _OnboardPage(
-      imagePath: 'assets/images/result.png',
-      icon: Icons.history_rounded,
+      imageAsset: 'assets/images/results.png',
       title: 'Track & manage over time',
       description:
           'Save diagnoses locally with plant tags and field notes to monitor recovery across seasons.',
@@ -60,10 +62,17 @@ class _LandingScreenState extends State<LandingScreen> {
 
   Future<void> _finishOnboarding() async {
     final repo = widget.repository ?? ScanRepository.instance;
+    final authRepo = widget.authRepository ?? AuthRepository.instance;
     await repo.setOnboardingCompleted(true);
+    await authRepo.initialize();
     if (!mounted) return;
+
+    final nextScreen = authRepo.isSignedIn
+        ? MainScreen(repository: repo, authRepository: authRepo)
+        : LoginScreen(repository: repo, authRepository: authRepo);
+
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => MainScreen(repository: repo)),
+      MaterialPageRoute(builder: (_) => nextScreen),
     );
   }
 
@@ -118,21 +127,25 @@ class _LandingScreenState extends State<LandingScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          width: 156,
-                          height: 156,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: scheme.primaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Image.asset(
-                            page.imagePath,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => Icon(
-                              page.icon,
-                              size: 56,
-                              color: scheme.onPrimaryContainer,
+                        SizedBox(
+                          width: 164,
+                          height: 164,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: scheme.primary.withValues(alpha: 0.16),
+                                  width: 2,
+                                ),
+                              ),
+                              padding: const EdgeInsets.all(16),
+                              child: Image.asset(
+                                page.imageAsset,
+                                fit: BoxFit.contain,
+                              ),
                             ),
                           ),
                         ),

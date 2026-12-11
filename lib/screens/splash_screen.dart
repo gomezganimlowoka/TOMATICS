@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../core/constants/app_constants.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/scan_repository.dart';
 import '../services/tflite_service.dart';
 import 'landing_screen.dart';
+import 'login_screen.dart';
 import 'navigation.dart';
 
 /// Launch screen that preloads the TFLite model and initializes local storage
-/// before routing returning users to [MainScreen] or new users to [LandingScreen].
+/// and user session before routing to [LandingScreen], [LoginScreen], or [MainScreen].
 class SplashScreen extends StatefulWidget {
   final ScanRepository? repository;
+  final AuthRepository? authRepository;
 
-  const SplashScreen({super.key, this.repository});
+  const SplashScreen({
+    super.key,
+    this.repository,
+    this.authRepository,
+  });
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -46,10 +53,12 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _bootstrap() async {
     final repo = widget.repository ?? ScanRepository.instance;
+    final authRepo = widget.authRepository ?? AuthRepository.instance;
 
     final results = await Future.wait([
       TfliteService.instance.loadModel(),
       repo.initialize(),
+      authRepo.initialize(),
       Future<void>.delayed(const Duration(milliseconds: 1500)),
     ]);
 
@@ -59,9 +68,23 @@ class _SplashScreenState extends State<SplashScreen>
     }
 
     if (!mounted) return;
-    final nextScreen = repo.onboardingCompleted
-        ? MainScreen(repository: repo)
-        : LandingScreen(repository: repo);
+    final Widget nextScreen;
+    if (!repo.onboardingCompleted) {
+      nextScreen = LandingScreen(
+        repository: repo,
+        authRepository: authRepo,
+      );
+    } else if (!authRepo.isSignedIn) {
+      nextScreen = LoginScreen(
+        repository: repo,
+        authRepository: authRepo,
+      );
+    } else {
+      nextScreen = MainScreen(
+        repository: repo,
+        authRepository: authRepo,
+      );
+    }
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(

@@ -30,10 +30,14 @@ dependencies:
   path: ^1.9.1
   shared_preferences: ^2.5.3
   intl: ^0.20.2
+  crypto: ^3.0.7
 
   # Small icon set used across guide/tip tiles
   cupertino_icons: ^1.0.8
   flutter_launcher_icons: ^0.14.4
+  geolocator: ^14.2.0
+  http: ^1.6.0
+  flutter_local_notifications: ^23.0.4
 flutter_launcher_icons:
   android: "true"
   ios: true
@@ -51,6 +55,29 @@ flutter:
     - assets/models/Tomatic_model.tflite
     - assets/models/labels.txt
     - assets/images/
+    - assets/fonts/
+
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf
+          weight: 400
+        - asset: assets/fonts/Fraunces.ttf
+          weight: 500
+        - asset: assets/fonts/Fraunces.ttf
+          weight: 600
+        - asset: assets/fonts/Fraunces.ttf
+          weight: 700
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora.ttf
+          weight: 400
+        - asset: assets/fonts/Sora.ttf
+          weight: 500
+        - asset: assets/fonts/Sora.ttf
+          weight: 600
+        - asset: assets/fonts/Sora.ttf
+          weight: 700
 
 # NOTE:
 # 1. Place your trained MobileNetV2 .tflite file at assets/models/Tomatic_model.tflite

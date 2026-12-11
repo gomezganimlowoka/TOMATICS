@@ -26,7 +26,7 @@ class StatusBadge extends StatelessWidget {
   factory StatusBadge.severity(DiseaseSeverity severity) {
     final color = switch (severity) {
       DiseaseSeverity.none => AppColors.success,
-      DiseaseSeverity.low => const Color(0xFF0284C7),
+      DiseaseSeverity.low => AppColors.low,
       DiseaseSeverity.moderate => AppColors.warning,
       DiseaseSeverity.high => AppColors.error,
     };
@@ -39,24 +39,26 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final textColor = AppColors.statusColor(color, theme.brightness);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
+        color: textColor.withValues(alpha: isDark ? 0.18 : 0.14),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
+        border: Border.all(color: textColor.withValues(alpha: 0.38)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: 14, color: textColor),
             const SizedBox(width: 4),
           ],
           Text(
             label,
             style: theme.textTheme.labelMedium?.copyWith(
-              color: color,
+              color: textColor,
               fontWeight: FontWeight.w700,
             ),
           ),

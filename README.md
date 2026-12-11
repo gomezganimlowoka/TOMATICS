@@ -46,6 +46,15 @@ assets/
    If your class names differ, also update the `label` fields in
    `lib/models/disease_info.dart` so results map to the right symptoms/cause/management text.
 
+## Local weather
+
+The Weather tab uses your device location and the Open-Meteo forecast API to
+show current conditions, a seven-day outlook, and rain patterns. Location is
+requested only when you load the forecast. Enable **Weather change alerts** to
+allow notifications; notable changes are checked while the app is running and
+the forecast refreshes every 45 minutes. Android and iOS location permission
+descriptions are configured in their respective native app settings.
+
 ## Required native permissions
 
 **Android** — add to `android/app/src/main/AndroidManifest.xml`, inside `<manifest>`:

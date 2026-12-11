@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/scan_repository.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/scan_record_card.dart';
@@ -12,17 +13,20 @@ import 'results_screen.dart';
 /// recent saved scans, and leaf photography guidance.
 class HomeScreen extends StatelessWidget {
   final ScanRepository? repository;
+  final AuthRepository? authRepository;
   final ValueChanged<int>? onNavigateToTab;
 
   const HomeScreen({
     super.key,
     this.repository,
+    this.authRepository,
     this.onNavigateToTab,
   });
 
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? ScanRepository.instance;
+    final authRepo = authRepository ?? AuthRepository.instance;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -42,6 +46,32 @@ class HomeScreen extends StatelessWidget {
             const Text(AppConstants.appName),
           ],
         ),
+        actions: [
+          ListenableBuilder(
+            listenable: authRepo,
+            builder: (context, _) {
+              final user = authRepo.currentUser;
+              if (user == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(right: AppConstants.spaceMd),
+                child: ActionChip(
+                  avatar: CircleAvatar(
+                    backgroundColor: scheme.primaryContainer,
+                    foregroundColor: scheme.onPrimary,
+                    child: Text(
+                      user.initials,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onPrimary,
+                      ),
+                    ),
+                  ),
+                  label: Text(user.firstName),
+                  onPressed: () => onNavigateToTab?.call(5),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: ListenableBuilder(
         listenable: repo,
@@ -231,29 +261,13 @@ class _HeroScanBanner extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.offline_bolt_rounded,
-                  size: 18,
-                  color: scheme.onPrimaryContainer,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'ON-DEVICE AI • WORKS OFFLINE',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    letterSpacing: 0.7,
-                  ),
-                ),
-              ],
-            ),
             const SizedBox(height: 10),
             Text(
               'Check your tomato crop in seconds',
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: scheme.onPrimaryContainer,
               ),
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
             Text(
@@ -291,13 +305,14 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final visibleColor = AppColors.statusColor(color, theme.brightness);
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 18, color: color),
+            Icon(icon, size: 18, color: visibleColor),
             const SizedBox(height: 8),
             Text(
               value,

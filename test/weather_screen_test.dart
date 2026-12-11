@@ -1,0 +1,241 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tomatic/models/weather_forecast.dart';
+import 'package:tomatic/screens/weather_screen.dart';
+import 'package:tomatic/services/weather_notification_service.dart';
+import 'package:tomatic/services/weather_service.dart';
+
+class _ForecastWeatherService extends WeatherService {
+  bool conditionsChanged = false;
+  int localForecastRequests = 0;
+
+  @override
+  Future<WeatherForecast> getLocalForecast() async {
+    localForecastRequests++;
+    return WeatherForecast(
+      latitude: -13.9,
+      longitude: 33.8,
+      currentTemperature: 24,
+      currentWeatherCode: 2,
+      humidity: 55,
+      windSpeed: 8,
+      days: [
+        WeatherDay(
+          date: DateTime.now(),
+          minTemperature: 18,
+          maxTemperature: 28,
+          rainProbability: 65,
+          weatherCode: 61,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<List<DistrictWeatherForecast>> getMalawiDistrictForecasts() async =>
+      malawiDistricts
+          .map(
+            (district) => DistrictWeatherForecast(
+              district: district,
+              days: [
+                WeatherDay(
+                  date: DateTime.now(),
+                  minTemperature: 18,
+                  maxTemperature: 28,
+                  rainProbability: 65,
+                  weatherCode: 61,
+                ),
+              ],
+            ),
+          )
+          .toList();
+
+  @override
+  Future<List<WeatherPlace>> searchLocations(String query) async => [
+        const WeatherPlace(
+          name: 'Lilongwe',
+          region: 'Central Region',
+          country: 'Malawi',
+          latitude: -13.96,
+          longitude: 33.79,
+        ),
+      ];
+
+  @override
+  Future<WeatherForecast> getForecast({
+    required double latitude,
+    required double longitude,
+  }) async =>
+      WeatherForecast(
+        latitude: latitude,
+        longitude: longitude,
+        currentTemperature: 25,
+        currentWeatherCode: conditionsChanged ? 61 : 1,
+        humidity: 50,
+        windSpeed: 6,
+        days: [
+          WeatherDay(
+            date: DateTime.now(),
+            minTemperature: 17,
+            maxTemperature: 27,
+            rainProbability: 20,
+            weatherCode: 1,
+          ),
+        ],
+      );
+}
+
+class _AllowedWeatherNotifications extends WeatherNotificationService {
+  final List<String> locationsAlerted = [];
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<void> showWeatherChange(
+    WeatherChange change, {
+    String? locationName,
+    int id = 0,
+  }) async {
+    locationsAlerted.add(locationName!);
+  }
+}
+
+void main() {
+  testWidgets(
+      'shows concise farm forecasts for all districts without '
+      'saving a device location', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final weatherService = _ForecastWeatherService();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WeatherScreen(
+          isActive: true,
+          weatherService: weatherService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Farm weather'), findsOneWidget);
+    expect(find.text('Malawi district outlook'), findsOneWidget);
+    expect(weatherService.localForecastRequests, 0);
+    expect(malawiDistricts, hasLength(28));
+    final chitipaCard = find.byKey(const ValueKey('district-outlook-Chitipa'));
+    await tester.scrollUntilVisible(
+      chitipaCard,
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(chitipaCard, findsOneWidget);
+    expect(
+      find.descendant(of: chitipaCard, matching: find.textContaining('65%')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: chitipaCard,
+        matching: find.textContaining('avoid spraying before showers'),
+      ),
+      findsOneWidget,
+    );
+    final nenoCard = find.byKey(const ValueKey('district-outlook-Neno'));
+    await tester.scrollUntilVisible(
+      nenoCard,
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(nenoCard, findsOneWidget);
+  });
+
+  testWidgets(
+      'shows district forecasts instead of a legacy auto-saved '
+      'device location', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'weather_saved_locations_v1': [
+        jsonEncode({
+          'id': 'legacy-device-location',
+          'name': 'My location',
+          'latitude': -13.9,
+          'longitude': 33.8,
+          'alertsEnabled': false,
+        }),
+      ],
+    });
+    final weatherService = _ForecastWeatherService();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WeatherScreen(
+          isActive: true,
+          weatherService: weatherService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Malawi district outlook'), findsOneWidget);
+    expect(weatherService.localForecastRequests, 0);
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getStringList('weather_saved_locations_v1'),
+      isEmpty,
+    );
+  });
+
+  testWidgets('saves a district forecast with independent weather alerts',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final weatherService = _ForecastWeatherService();
+    final notificationService = _AllowedWeatherNotifications();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WeatherScreen(
+          isActive: true,
+          weatherService: weatherService,
+          notificationService: notificationService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('weather-location-search')),
+      'Lilongwe',
+    );
+    await tester.tap(find.byTooltip('Search locations'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lilongwe'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(ListTile, 'Lilongwe'));
+    await tester.pumpAndSettle();
+
+    final alertSwitches = find.byType(SwitchListTile);
+    expect(alertSwitches, findsOneWidget);
+    await tester.ensureVisible(alertSwitches.at(0));
+    await tester.tap(alertSwitches.at(0));
+    await tester.pumpAndSettle();
+
+    weatherService.conditionsChanged = true;
+    await tester.tap(find.byTooltip('Refresh forecast'));
+    await tester.pumpAndSettle();
+    expect(
+      notificationService.locationsAlerted,
+      contains('Lilongwe, Central Region, Malawi'),
+    );
+
+    final persisted = await SharedPreferences.getInstance();
+    final locations = persisted.getStringList('weather_saved_locations_v1')!;
+    expect(locations, hasLength(1));
+    expect(
+      locations.map((item) =>
+          (jsonDecode(item) as Map<String, dynamic>)['alertsEnabled']),
+      everyElement(isTrue),
+    );
+  });
+}

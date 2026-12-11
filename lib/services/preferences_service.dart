@@ -10,6 +10,8 @@ class PreferencesService {
   static const String _keyOnboardingCompleted = 'onboarding_completed';
   static const String _keyThemeMode = 'theme_mode';
   static const String _keyAutoSaveScans = 'auto_save_scans';
+  static const String _keyCurrentUserId = 'current_user_id';
+  static const String _keySessionActivity = 'session_last_activity';
 
   SharedPreferences? _prefs;
 
@@ -55,5 +57,39 @@ class PreferencesService {
   Future<void> setAutoSaveScansEnabled(bool value) async {
     final prefs = await _getPrefs();
     await prefs.setBool(_keyAutoSaveScans, value);
+  }
+
+  Future<String?> getCurrentUserId() async {
+    final prefs = await _getPrefs();
+    final id = prefs.getString(_keyCurrentUserId);
+    if (id == null || id.isEmpty) return null;
+    return id;
+  }
+
+  Future<void> setCurrentUserId(String? userId) async {
+    final prefs = await _getPrefs();
+    if (userId == null || userId.isEmpty) {
+      await prefs.remove(_keyCurrentUserId);
+    } else {
+      await prefs.setString(_keyCurrentUserId, userId);
+    }
+  }
+
+  Future<DateTime?> getSessionLastActivity() async {
+    final prefs = await _getPrefs();
+    final millis = prefs.getInt(_keySessionActivity);
+    return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
+  }
+
+  Future<void> setSessionLastActivity(DateTime? value) async {
+    final prefs = await _getPrefs();
+    if (value == null) {
+      await prefs.remove(_keySessionActivity);
+    } else {
+      await prefs.setInt(
+        _keySessionActivity,
+        value.millisecondsSinceEpoch,
+      );
+    }
   }
 }

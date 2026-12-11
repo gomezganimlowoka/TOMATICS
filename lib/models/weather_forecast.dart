@@ -1,0 +1,215 @@
+class WeatherLocation {
+  final String id;
+  final String name;
+  final double latitude;
+  final double longitude;
+  final bool alertsEnabled;
+  final bool isUserSaved;
+
+  const WeatherLocation({
+    required this.id,
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    this.alertsEnabled = false,
+    this.isUserSaved = true,
+  });
+
+  WeatherLocation copyWith({bool? alertsEnabled}) => WeatherLocation(
+        id: id,
+        name: name,
+        latitude: latitude,
+        longitude: longitude,
+        alertsEnabled: alertsEnabled ?? this.alertsEnabled,
+        isUserSaved: isUserSaved,
+      );
+
+  Map<String, Object> toJson() => {
+        'id': id,
+        'name': name,
+        'latitude': latitude,
+        'longitude': longitude,
+        'alertsEnabled': alertsEnabled,
+        'isUserSaved': isUserSaved,
+      };
+
+  factory WeatherLocation.fromJson(Map<String, dynamic> json) =>
+      WeatherLocation(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        latitude: (json['latitude'] as num).toDouble(),
+        longitude: (json['longitude'] as num).toDouble(),
+        alertsEnabled: json['alertsEnabled'] as bool? ?? false,
+        isUserSaved:
+            json['isUserSaved'] as bool? ?? json['name'] != 'My location',
+      );
+}
+
+class WeatherPlace {
+  final String name;
+  final String? region;
+  final String? country;
+  final double latitude;
+  final double longitude;
+
+  const WeatherPlace({
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    this.region,
+    this.country,
+  });
+
+  String get displayName => [
+        name,
+        if (region != null && region!.isNotEmpty) region,
+        if (country != null && country!.isNotEmpty) country,
+      ].join(', ');
+}
+
+class MalawiDistrict {
+  final String name;
+  final double latitude;
+  final double longitude;
+
+  const MalawiDistrict({
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+  });
+}
+
+const malawiDistricts = [
+  MalawiDistrict(name: 'Balaka', latitude: -14.98, longitude: 34.96),
+  MalawiDistrict(name: 'Blantyre', latitude: -15.79, longitude: 35.00),
+  MalawiDistrict(name: 'Chikwawa', latitude: -16.03, longitude: 34.80),
+  MalawiDistrict(name: 'Chiradzulu', latitude: -15.68, longitude: 35.14),
+  MalawiDistrict(name: 'Chitipa', latitude: -9.70, longitude: 33.27),
+  MalawiDistrict(name: 'Dedza', latitude: -14.38, longitude: 34.33),
+  MalawiDistrict(name: 'Dowa', latitude: -13.65, longitude: 33.93),
+  MalawiDistrict(name: 'Karonga', latitude: -9.93, longitude: 33.93),
+  MalawiDistrict(name: 'Kasungu', latitude: -13.03, longitude: 33.48),
+  MalawiDistrict(name: 'Likoma', latitude: -12.06, longitude: 34.74),
+  MalawiDistrict(name: 'Lilongwe', latitude: -13.98, longitude: 33.78),
+  MalawiDistrict(name: 'Machinga', latitude: -14.97, longitude: 35.52),
+  MalawiDistrict(name: 'Mangochi', latitude: -14.48, longitude: 35.26),
+  MalawiDistrict(name: 'Mchinji', latitude: -13.80, longitude: 32.90),
+  MalawiDistrict(name: 'Mulanje', latitude: -16.03, longitude: 35.50),
+  MalawiDistrict(name: 'Mwanza', latitude: -15.60, longitude: 34.52),
+  MalawiDistrict(name: 'Mzimba', latitude: -11.90, longitude: 33.60),
+  MalawiDistrict(name: 'Neno', latitude: -15.40, longitude: 34.65),
+  MalawiDistrict(name: 'Nkhata Bay', latitude: -11.61, longitude: 34.29),
+  MalawiDistrict(name: 'Nkhotakota', latitude: -12.93, longitude: 34.30),
+  MalawiDistrict(name: 'Nsanje', latitude: -16.92, longitude: 35.26),
+  MalawiDistrict(name: 'Ntcheu', latitude: -14.82, longitude: 34.64),
+  MalawiDistrict(name: 'Ntchisi', latitude: -13.37, longitude: 33.92),
+  MalawiDistrict(name: 'Phalombe', latitude: -15.81, longitude: 35.65),
+  MalawiDistrict(name: 'Rumphi', latitude: -11.02, longitude: 33.86),
+  MalawiDistrict(name: 'Salima', latitude: -13.78, longitude: 34.46),
+  MalawiDistrict(name: 'Thyolo', latitude: -16.07, longitude: 35.14),
+  MalawiDistrict(name: 'Zomba', latitude: -15.39, longitude: 35.31),
+];
+
+class DistrictWeatherForecast {
+  final MalawiDistrict district;
+  final List<WeatherDay> days;
+
+  const DistrictWeatherForecast({
+    required this.district,
+    required this.days,
+  });
+}
+
+class WeatherDay {
+  final DateTime date;
+  final double minTemperature;
+  final double maxTemperature;
+  final int rainProbability;
+  final int weatherCode;
+
+  const WeatherDay({
+    required this.date,
+    required this.minTemperature,
+    required this.maxTemperature,
+    required this.rainProbability,
+    required this.weatherCode,
+  });
+}
+
+class WeatherForecast {
+  final double latitude;
+  final double longitude;
+  final double currentTemperature;
+  final int currentWeatherCode;
+  final int humidity;
+  final double windSpeed;
+  final List<WeatherDay> days;
+
+  const WeatherForecast({
+    required this.latitude,
+    required this.longitude,
+    required this.currentTemperature,
+    required this.currentWeatherCode,
+    required this.humidity,
+    required this.windSpeed,
+    required this.days,
+  });
+}
+
+class WeatherChange {
+  final String title;
+  final String message;
+
+  const WeatherChange({required this.title, required this.message});
+}
+
+WeatherChange? detectWeatherChange(
+  WeatherForecast previous,
+  WeatherForecast next,
+) {
+  if (previous.currentWeatherCode != next.currentWeatherCode) {
+    return WeatherChange(
+      title: 'Conditions changed',
+      message: 'It is now ${weatherDescription(next.currentWeatherCode)}.',
+    );
+  }
+
+  if ((previous.currentTemperature - next.currentTemperature).abs() >= 3) {
+    final direction = next.currentTemperature > previous.currentTemperature
+        ? 'warmer'
+        : 'cooler';
+    return WeatherChange(
+      title: 'Temperature changed',
+      message: 'It is ${next.currentTemperature.round()}°C, $direction than '
+          'your last update.',
+    );
+  }
+
+  if (previous.days.isNotEmpty && next.days.isNotEmpty) {
+    final before = previous.days.first.rainProbability;
+    final after = next.days.first.rainProbability;
+    if ((before < 40 && after >= 40) || (before >= 40 && after < 40)) {
+      return WeatherChange(
+        title: 'Rain forecast changed',
+        message: 'Today’s chance of rain is now $after%.',
+      );
+    }
+  }
+
+  return null;
+}
+
+String weatherDescription(int code) => switch (code) {
+      0 => 'clear skies',
+      1 => 'mostly clear skies',
+      2 => 'partly cloudy skies',
+      3 => 'overcast skies',
+      45 || 48 => 'foggy conditions',
+      51 || 53 || 55 || 56 || 57 => 'drizzle',
+      61 || 63 || 65 || 66 || 67 => 'rain',
+      71 || 73 || 75 || 77 => 'snow',
+      80 || 81 || 82 => 'rain showers',
+      85 || 86 => 'snow showers',
+      95 || 96 || 99 => 'thunderstorms',
+      _ => 'changing conditions',
+    };

@@ -130,7 +130,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         itemBuilder: (context, index) {
                           final filter = _HistoryFilter.values[index];
                           return FilterChip(
-                            label: Text(filter.label),
+                            label: Text(
+                              filter.label,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: theme.brightness == Brightness.light
+                                    ? Colors.black
+                                    : Colors.white,
+                              ),
+                            ),
                             selected: _filter == filter,
                             onSelected: (_) => setState(() => _filter = filter),
                           );

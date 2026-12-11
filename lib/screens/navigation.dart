@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../repositories/auth_repository.dart';
 import '../repositories/scan_repository.dart';
 import 'about_screen.dart';
 import 'guide_screen.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
 import 'prediction_screen.dart';
+import 'weather_screen.dart';
 
-/// Root Material 3 navigation shell hosting the 5 primary tabs.
+/// Root Material 3 navigation shell hosting the primary tabs.
 class MainScreen extends StatefulWidget {
   final ScanRepository? repository;
+  final AuthRepository? authRepository;
   final int initialIndex;
 
   const MainScreen({
     super.key,
     this.repository,
+    this.authRepository,
     this.initialIndex = 0,
   });
 
@@ -26,6 +30,8 @@ class _MainScreenState extends State<MainScreen> {
   late int _selectedIndex;
 
   ScanRepository get _repo => widget.repository ?? ScanRepository.instance;
+  AuthRepository get _authRepo =>
+      widget.authRepository ?? AuthRepository.instance;
 
   @override
   void initState() {
@@ -42,6 +48,7 @@ class _MainScreenState extends State<MainScreen> {
     final screens = [
       HomeScreen(
         repository: _repo,
+        authRepository: _authRepo,
         onNavigateToTab: _selectTab,
       ),
       PredictionScreen(
@@ -53,7 +60,11 @@ class _MainScreenState extends State<MainScreen> {
         onStartScan: () => _selectTab(1),
       ),
       const GuideScreen(),
-      AboutScreen(repository: _repo),
+      WeatherScreen(isActive: _selectedIndex == 4),
+      AboutScreen(
+        repository: _repo,
+        authRepository: _authRepo,
+      ),
     ];
 
     return ListenableBuilder(
@@ -98,6 +109,11 @@ class _MainScreenState extends State<MainScreen> {
                 icon: Icon(Icons.menu_book_outlined),
                 selectedIcon: Icon(Icons.menu_book_rounded),
                 label: 'Guide',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.cloud_outlined),
+                selectedIcon: Icon(Icons.cloud_rounded),
+                label: 'Weather',
               ),
               const NavigationDestination(
                 icon: Icon(Icons.tune_outlined),

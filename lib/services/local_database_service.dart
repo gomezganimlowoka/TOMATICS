@@ -7,10 +7,25 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/constants/app_constants.dart';
 import '../models/scan_record.dart';
+import '../models/user_account.dart';
 
-/// Relational SQLite persistence service for locally saved leaf scans.
+/// Internal DB representation pairing a [UserAccount] with its salted password hash.
+class StoredUserAuth {
+  final UserAccount account;
+  final String passwordSalt;
+  final String passwordHash;
+
+  const StoredUserAuth({
+    required this.account,
+    required this.passwordSalt,
+    required this.passwordHash,
+  });
+}
+
+/// Relational SQLite persistence service for locally saved leaf scans and user accounts.
 class LocalDatabaseService {
   static const String tableScanRecords = 'scan_records';
+  static const String tableUsers = 'users';
 
   final String? _customPath;
   final DatabaseFactory? _customFactory;
@@ -44,6 +59,7 @@ class LocalDatabaseService {
       options: OpenDatabaseOptions(
         version: AppConstants.databaseVersion,
         onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
       ),
     );
   }
@@ -97,6 +113,85 @@ class LocalDatabaseService {
       CREATE INDEX idx_scan_records_top_label
       ON $tableScanRecords (top_label)
     ''');
+
+    await _createUsersTable(db);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await _createUsersTable(db);
+    }
+  }
+
+  Future<void> _createUsersTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableUsers (
+        id TEXT PRIMARY KEY,
+        full_name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        farm_name TEXT,
+        password_salt TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email
+      ON $tableUsers (email)
+    ''');
+  }
+
+  Future<void> insertUser({
+    required UserAccount account,
+    required String passwordSalt,
+    required String passwordHash,
+  }) async {
+    final db = await database;
+    await db.insert(
+      tableUsers,
+      {
+        'id': account.id,
+        'full_name': account.fullName,
+        'email': account.email,
+        'farm_name': account.farmName,
+        'password_salt': passwordSalt,
+        'password_hash': passwordHash,
+        'created_at': account.createdAt.millisecondsSinceEpoch,
+        'updated_at': account.updatedAt.millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.abort,
+    );
+  }
+
+  Future<UserAccount?> getUserById(String id) async {
+    final db = await database;
+    final rows = await db.query(
+      tableUsers,
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return UserAccount.fromDbMap(rows.first);
+  }
+
+  Future<StoredUserAuth?> getUserAuthByEmail(String normalizedEmail) async {
+    final db = await database;
+    final rows = await db.query(
+      tableUsers,
+      where: 'email = ?',
+      whereArgs: [normalizedEmail],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    return StoredUserAuth(
+      account: UserAccount.fromDbMap(row),
+      passwordSalt: row['password_salt'] as String,
+      passwordHash: row['password_hash'] as String,
+    );
   }
 
   Future<void> insertScan(ScanRecord record) async {

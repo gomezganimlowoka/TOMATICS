@@ -18,11 +18,14 @@ class AppTheme {
 
     final scheme = baseScheme.copyWith(
       surface: AppColors.background,
+      onSurface: AppColors.textPrimary,
+      onSurfaceVariant: AppColors.textPrimary,
       surfaceContainerLowest: AppColors.surface,
       surfaceContainerLow: const Color(0xFFF6F7F2),
       surfaceContainer: AppColors.surfaceMuted,
       surfaceContainerHigh: const Color(0xFFECEFE7),
       primaryContainer: AppColors.mintGreen,
+      onPrimary: const Color(0xFFFFFFFF),
       onPrimaryContainer: AppColors.deepGreen,
       secondaryContainer: AppColors.tomatoOrange.withValues(alpha: 0.14),
       onSecondaryContainer: const Color(0xFF8C2D0D),
@@ -43,6 +46,9 @@ class AppTheme {
 
     final scheme = baseScheme.copyWith(
       surface: AppColors.darkBackground,
+      onSurface: AppColors.textOnDark,
+      onSurfaceVariant: const Color(0xFFB8C1B9),
+      onPrimary: const Color(0xFF102016),
       surfaceContainerLowest: const Color(0xFF0D110E),
       surfaceContainerLow: AppColors.darkSurface,
       surfaceContainer: AppColors.darkSurfaceMuted,
@@ -93,7 +99,8 @@ class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+            color:
+                selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
             size: 24,
           );
         }),
@@ -151,7 +158,8 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerLow,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppConstants.radiusMd),
           borderSide: BorderSide(color: scheme.outlineVariant),

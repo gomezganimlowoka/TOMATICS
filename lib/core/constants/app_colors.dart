@@ -5,12 +5,12 @@ class AppColors {
   AppColors._();
 
   // Brand seeds & accents
-  static const Color primaryGreen = Color(0xFF2D6A4F);
-  static const Color deepGreen = Color(0xFF1B4332);
-  static const Color leafGreen = Color(0xFF52B788);
+  static const Color primaryGreen = Color(0xFF245C43);
+  static const Color deepGreen = Color(0xFF173E2E);
+  static const Color leafGreen = Color(0xFF86CFA6);
   static const Color mintGreen = Color(0xFFD8F3DC);
 
-  static const Color tomatoOrange = Color(0xFFE85D2C);
+  static const Color tomatoOrange = Color(0xFFC2410C);
   static const Color tomatoRed = Color(0xFFD62828);
 
   // Light surfaces
@@ -24,14 +24,31 @@ class AppColors {
   static const Color darkSurfaceMuted = Color(0xFF212922);
 
   // Text
-  static const Color textPrimary = Color(0xFF1A1C1A);
-  static const Color textSecondary = Color(0xFF5F665F);
-  static const Color textOnDark = Color(0xFFF5F6F2);
+  static const Color textPrimary = Color(0xFF000000);
+  static const Color textSecondary = Color(0xFF343A35);
+  static const Color textOnDark = Color(0xFFF7F9F6);
 
   // Status
-  static const Color success = Color(0xFF2D6A4F);
-  static const Color warning = Color(0xFFD97706);
-  static const Color error = Color(0xFFDC2626);
+  static const Color success = Color(0xFF166534);
+  static const Color warning = Color(0xFF9A6700);
+  static const Color error = Color(0xFFB91C1C);
+  static const Color low = Color(0xFF0369A1);
+
+  // High-contrast status colors for dark surfaces
+  static const Color darkSuccess = Color(0xFF86EFAC);
+  static const Color darkWarning = Color(0xFFFBBF24);
+  static const Color darkError = Color(0xFFFCA5A5);
+  static const Color darkLow = Color(0xFF7DD3FC);
+
+  static Color statusColor(Color color, Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      if (color == success) return darkSuccess;
+      if (color == warning) return darkWarning;
+      if (color == error) return darkError;
+      if (color == low) return darkLow;
+    }
+    return color;
+  }
 
   // Dividers
   static const Color divider = Color(0xFFE2E6DF);

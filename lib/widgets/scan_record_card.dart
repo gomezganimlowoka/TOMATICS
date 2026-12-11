@@ -93,9 +93,8 @@ class ScanRecordCard extends StatelessWidget {
               ),
               if (onBookmarkToggle != null)
                 IconButton(
-                  tooltip: record.isBookmarked
-                      ? 'Remove bookmark'
-                      : 'Bookmark scan',
+                  tooltip:
+                      record.isBookmarked ? 'Remove bookmark' : 'Bookmark scan',
                   onPressed: onBookmarkToggle,
                   icon: Icon(
                     record.isBookmarked
@@ -136,8 +135,7 @@ class _ScanThumbnail extends StatelessWidget {
             ? Image.file(
                 file,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    Icon(icon, color: scheme.primary),
+                errorBuilder: (_, __, ___) => Icon(icon, color: scheme.primary),
               )
             : Icon(icon, color: scheme.primary),
       ),
@@ -159,6 +157,7 @@ class _MiniTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final visibleColor = AppColors.statusColor(color, theme.brightness);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
@@ -168,7 +167,7 @@ class _MiniTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: color),
+          Icon(icon, size: 12, color: visibleColor),
           const SizedBox(width: 4),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 120),
@@ -176,7 +175,7 @@ class _MiniTag extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(color: color),
+              style: theme.textTheme.labelSmall?.copyWith(color: visibleColor),
             ),
           ),
         ],

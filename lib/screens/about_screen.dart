@@ -1,15 +1,62 @@
 import 'package:flutter/material.dart';
 
 import '../core/constants/app_constants.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/scan_repository.dart';
 import 'landing_screen.dart';
+import 'login_screen.dart';
 
-/// Material 3 Settings & About screen managing local storage preferences,
-/// theme mode, scan history cleanup, and model/app information.
+/// Material 3 Settings & About screen managing account session, local storage
+/// preferences, theme mode, scan history cleanup, and model/app information.
 class AboutScreen extends StatelessWidget {
   final ScanRepository? repository;
+  final AuthRepository? authRepository;
 
-  const AboutScreen({super.key, this.repository});
+  const AboutScreen({
+    super.key,
+    this.repository,
+    this.authRepository,
+  });
+
+  Future<void> _confirmSignOut(
+    BuildContext context,
+    ScanRepository repo,
+    AuthRepository authRepo,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Sign out of Tomatic?'),
+        content: const Text(
+          'Your saved scans and account details stay stored safely on this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Sign Out'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      await authRepo.logout();
+      if (!context.mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => LoginScreen(
+            repository: repo,
+            authRepository: authRepo,
+          ),
+        ),
+        (_) => false,
+      );
+    }
+  }
 
   Future<void> _confirmClearHistory(
     BuildContext context,
@@ -60,17 +107,20 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? ScanRepository.instance;
+    final authRepo = authRepository ?? AuthRepository.instance;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings & About'),
+        scrolledUnderElevation: 0,
       ),
       body: ListenableBuilder(
-        listenable: repo,
+        listenable: Listenable.merge([repo, authRepo]),
         builder: (context, _) {
           final scanCount = repo.scans.length;
+          final user = authRepo.currentUser;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
@@ -82,21 +132,43 @@ class AboutScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Brand header
-                Center(
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppConstants.spaceLg),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        scheme.primaryContainer,
+                        scheme.primaryContainer.withValues(alpha: 0.62),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+                    border: Border.all(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                    ),
+                  ),
                   child: Column(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: scheme.primaryContainer,
+                          color: scheme.surface,
                           shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: scheme.shadow.withValues(alpha: 0.10),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
                         child: ClipOval(
                           child: Image.asset(
                             'assets/images/happy.png',
-                            width: 84,
-                            height: 84,
+                            width: 78,
+                            height: 78,
                             fit: BoxFit.cover,
                           ),
                         ),
@@ -104,35 +176,149 @@ class AboutScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       Text(
                         AppConstants.appName,
-                        style: theme.textTheme.headlineMedium,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          color: scheme.onPrimaryContainer,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'AI-powered tomato disease detection',
-                        style: theme.textTheme.bodyMedium,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onPrimaryContainer,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
                     ],
                   ),
                 ),
-
                 const SizedBox(height: AppConstants.spaceLg),
-
-                Text(
-                  'Preferences & Local Storage',
-                  style: theme.textTheme.titleMedium,
+                const _SectionHeader(title: 'Account'),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppConstants.spaceMd),
+                    child: user != null
+                        ? Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 26,
+                                backgroundColor: scheme.primaryContainer,
+                                foregroundColor: scheme.onPrimaryContainer,
+                                child: Text(
+                                  user.initials,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: scheme.onPrimaryContainer,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      user.fullName,
+                                      style: theme.textTheme.titleMedium,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      user.email,
+                                      style: theme.textTheme.bodySmall,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (user.farmName != null) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        user.farmName!,
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          color: scheme.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed: () =>
+                                    _confirmSignOut(context, repo, authRepo),
+                                icon:
+                                    const Icon(Icons.logout_rounded, size: 18),
+                                label: const Text('Sign Out'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: scheme.error,
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Icon(
+                                Icons.person_outline_rounded,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                            title: const Text('Not signed in'),
+                            subtitle: const Text(
+                              'Sign in or register a local grower account',
+                            ),
+                            trailing: TextButton(
+                              onPressed: () {
+                                Navigator.of(context).pushAndRemoveUntil(
+                                  MaterialPageRoute(
+                                    builder: (_) => LoginScreen(
+                                      repository: repo,
+                                      authRepository: authRepo,
+                                    ),
+                                  ),
+                                  (_) => false,
+                                );
+                              },
+                              child: const Text('Sign In'),
+                            ),
+                          ),
+                  ),
                 ),
-                const SizedBox(height: AppConstants.spaceSm),
+                const SizedBox(height: AppConstants.spaceLg),
+                const _SectionHeader(title: 'Preferences & Local Storage'),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(AppConstants.spaceMd),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Appearance',
-                          style: theme.textTheme.titleSmall,
+                        Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                Icons.palette_outlined,
+                                size: 19,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              'Appearance',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
                           child: SegmentedButton<ThemeMode>(
@@ -159,8 +345,8 @@ class AboutScreen extends StatelessWidget {
                             },
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        const Divider(),
+                        const SizedBox(height: 12),
+                        Divider(color: scheme.outlineVariant),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Auto-save scans'),
@@ -170,12 +356,20 @@ class AboutScreen extends StatelessWidget {
                           value: repo.autoSaveScans,
                           onChanged: repo.setAutoSaveScans,
                         ),
-                        const Divider(),
+                        Divider(color: scheme.outlineVariant),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            Icons.storage_rounded,
-                            color: scheme.primary,
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.storage_rounded,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                           title: const Text('Local scan records'),
                           subtitle: Text(
@@ -195,12 +389,20 @@ class AboutScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const Divider(),
+                        Divider(color: scheme.outlineVariant),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            Icons.waving_hand_outlined,
-                            color: scheme.primary,
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.waving_hand_outlined,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                           title: const Text('Replay introduction'),
                           subtitle: const Text(
@@ -210,7 +412,10 @@ class AboutScreen extends StatelessWidget {
                           onTap: () {
                             Navigator.of(context).pushReplacement(
                               MaterialPageRoute(
-                                builder: (_) => LandingScreen(repository: repo),
+                                builder: (_) => LandingScreen(
+                                  repository: repo,
+                                  authRepository: authRepo,
+                                ),
                               ),
                             );
                           },
@@ -219,31 +424,34 @@ class AboutScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: AppConstants.spaceLg),
-
-                Text('How it works', style: theme.textTheme.titleMedium),
-                const SizedBox(height: AppConstants.spaceSm),
-                const Card(
+                const _SectionHeader(title: 'How It Works'),
+                Card(
                   child: Padding(
-                    padding: EdgeInsets.all(AppConstants.spaceMd),
+                    padding: const EdgeInsets.all(AppConstants.spaceMd),
                     child: Column(
                       children: [
-                        _HowItWorksRow(
+                        const _HowItWorksRow(
                           icon: Icons.camera_alt_outlined,
                           title: 'Capture or upload',
                           description:
                               'Take a photo of a tomato leaf or pick one from your gallery.',
                         ),
-                        Divider(height: 24),
-                        _HowItWorksRow(
+                        Divider(
+                          height: 32,
+                          color: scheme.outlineVariant,
+                        ),
+                        const _HowItWorksRow(
                           icon: Icons.biotech_outlined,
                           title: 'On-device AI analysis',
                           description:
                               'MobileNetV2 runs offline on your device across 12 classes.',
                         ),
-                        Divider(height: 24),
-                        _HowItWorksRow(
+                        Divider(
+                          height: 32,
+                          color: scheme.outlineVariant,
+                        ),
+                        const _HowItWorksRow(
                           icon: Icons.fact_check_outlined,
                           title: 'Log & manage locally',
                           description:
@@ -253,28 +461,66 @@ class AboutScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: AppConstants.spaceLg),
-
                 Card(
-                  color: scheme.surfaceContainerLow,
+                  color: scheme.secondaryContainer,
                   child: Padding(
-                    padding: const EdgeInsets.all(AppConstants.spaceMd),
+                    padding: const EdgeInsets.all(AppConstants.spaceLg),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Our mission', style: theme.textTheme.titleSmall),
-                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: scheme.onSecondaryContainer.withValues(
+                                  alpha: 0.10,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.eco_outlined,
+                                color: scheme.onSecondaryContainer,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              'Our mission',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: scheme.onSecondaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         Text(
                           'Tomatic helps farmers and gardeners identify tomato plant diseases '
                           'early using offline AI image analysis so growers can act fast, '
                           'reduce crop loss, and protect their harvest.',
-                          style: theme.textTheme.bodyMedium,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSecondaryContainer,
+                            height: 1.55,
+                          ),
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          'App v${AppConstants.appVersion} • Model ${AppConstants.modelVersion}',
-                          style: theme.textTheme.bodySmall,
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surface.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'App v${AppConstants.appVersion}  •  Model ${AppConstants.modelVersion}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -284,6 +530,26 @@ class AboutScreen extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+
+  const _SectionHeader({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppConstants.spaceSm),
+      child: Text(
+        title,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
