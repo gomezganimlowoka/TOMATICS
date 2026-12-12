@@ -45,9 +45,7 @@ class WeatherService {
       'language': 'en',
       'format': 'json',
     });
-    final response = await _client.get(uri).timeout(
-          const Duration(seconds: 20),
-        );
+    final response = await _get(uri);
     if (response.statusCode != 200) {
       throw const WeatherException(
         'Could not search for that location. Please try again.',
@@ -81,9 +79,7 @@ class WeatherService {
       'forecast_days': '3',
     });
 
-    final response = await _client.get(uri).timeout(
-          const Duration(seconds: 20),
-        );
+    final response = await _get(uri);
     if (response.statusCode != 200) {
       throw const WeatherException(
         'Could not load Malawi district forecasts. Please try again later.',
@@ -126,9 +122,7 @@ class WeatherService {
       'forecast_days': '7',
     });
 
-    final response = await _client.get(uri).timeout(
-          const Duration(seconds: 20),
-        );
+    final response = await _get(uri);
     if (response.statusCode != 200) {
       throw const WeatherException(
         'The weather service is unavailable. Please try again later.',
@@ -147,6 +141,22 @@ class WeatherService {
       windSpeed: (current['wind_speed_10m'] as num).toDouble(),
       days: _parseDays(daily),
     );
+  }
+
+  /// Converts request connectivity failures into messages suitable for users.
+  Future<http.Response> _get(Uri uri) async {
+    try {
+      return await _client.get(uri).timeout(const Duration(seconds: 20));
+    } on http.ClientException {
+      throw const WeatherException(
+        'No internet connection. Check your connection and try again.',
+      );
+    } on TimeoutException {
+      throw const WeatherException(
+        'The weather request timed out. Check your internet connection and '
+        'try again.',
+      );
+    }
   }
 
   /// Converts Open-Meteo daily arrays into typed forecast-day records.

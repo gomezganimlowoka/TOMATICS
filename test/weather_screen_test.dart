@@ -93,6 +93,16 @@ class _ForecastWeatherService extends WeatherService {
       );
 }
 
+/// Simulates an offline weather request for the screen error state.
+class _OfflineWeatherService extends WeatherService {
+  @override
+  Future<List<DistrictWeatherForecast>> getMalawiDistrictForecasts() async {
+    throw const WeatherException(
+      'No internet connection. Check your connection and try again.',
+    );
+  }
+}
+
 /// Records weather notifications without invoking platform plugin APIs.
 class _AllowedWeatherNotifications extends WeatherNotificationService {
   final List<String> locationsAlerted = [];
@@ -118,6 +128,25 @@ class _AllowedWeatherNotifications extends WeatherNotificationService {
 
 /// Tests district fallback, saved locations, and weather alert controls.
 void main() {
+  testWidgets('shows a clear message when weather cannot load offline',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WeatherScreen(
+          isActive: true,
+          weatherService: _OfflineWeatherService(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('No internet connection. Check your connection and try again.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets(
       'shows concise farm forecasts for all districts without '
       'saving a device location', (tester) async {

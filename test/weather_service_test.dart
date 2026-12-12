@@ -52,4 +52,24 @@ void main() {
       containsAll(['Neno', 'Zomba']),
     );
   });
+
+  test('reports a clear error when the weather request has no connection',
+      () async {
+    final service = WeatherService(
+      client: MockClient(
+        (_) async => throw http.ClientException('Connection failed'),
+      ),
+    );
+
+    await expectLater(
+      service.getMalawiDistrictForecasts(),
+      throwsA(
+        isA<WeatherException>().having(
+          (error) => error.message,
+          'message',
+          'No internet connection. Check your connection and try again.',
+        ),
+      ),
+    );
+  });
 }
