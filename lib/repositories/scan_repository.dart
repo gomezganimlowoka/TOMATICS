@@ -34,6 +34,7 @@ class ScanRepository extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   bool _autoSaveScans = true;
   bool _onboardingCompleted = false;
+  String _languageCode = 'en';
 
   /// Returns an immutable view of all loaded scan records.
   List<ScanRecord> get scans => List.unmodifiable(_scans);
@@ -56,6 +57,9 @@ class ScanRepository extends ChangeNotifier {
   /// Whether the introductory onboarding flow has been completed.
   bool get onboardingCompleted => _onboardingCompleted;
 
+  /// The active UI language code ('en' or 'ny').
+  String get languageCode => _languageCode;
+
   /// Returns the newest three scans for the home screen.
   List<ScanRecord> get recentScans => _scans.take(3).toList(growable: false);
 
@@ -67,6 +71,7 @@ class ScanRepository extends ChangeNotifier {
       _onboardingCompleted = await _prefs.isOnboardingCompleted();
       _themeMode = await _prefs.getThemeMode();
       _autoSaveScans = await _prefs.isAutoSaveScansEnabled();
+      _languageCode = await _prefs.getLanguageCode();
       _scans = await _db.getAllScans();
       _isInitialized = true;
     } finally {
@@ -198,8 +203,8 @@ class ScanRepository extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
-    await _prefs.setThemeMode(mode);
     notifyListeners();
+    await _prefs.setThemeMode(mode);
   }
 
   /// Updates and persists whether new scan results are saved automatically.
@@ -215,5 +220,14 @@ class ScanRepository extends ChangeNotifier {
     _onboardingCompleted = completed;
     await _prefs.setOnboardingCompleted(completed);
     notifyListeners();
+  }
+
+  /// Updates and persists the app language.
+  Future<void> setLanguageCode(String code) async {
+    final normalized = code == 'ny' ? 'ny' : 'en';
+    if (_languageCode == normalized) return;
+    _languageCode = normalized;
+    notifyListeners();
+    await _prefs.setLanguageCode(normalized);
   }
 }

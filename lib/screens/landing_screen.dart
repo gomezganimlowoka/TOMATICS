@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/localization/app_localizations.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/scan_repository.dart';
 import '../widgets/app_buttons.dart';
@@ -106,6 +107,9 @@ class _LandingScreenState extends State<LandingScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isLast = _index == _pages.length - 1;
+    final repo = widget.repository ?? ScanRepository.instance;
+    final l10n = AppLocalizations.of(context);
+    final selectedCode = repo.languageCode;
 
     return Scaffold(
       body: SafeArea(
@@ -117,8 +121,43 @@ class _LandingScreenState extends State<LandingScreen> {
                 padding: const EdgeInsets.all(AppConstants.spaceMd),
                 child: TextButton(
                   onPressed: _finishOnboarding,
-                  child: const Text('Skip'),
+                  child: Text(l10n.t('skip')),
                 ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppConstants.spaceLg,
+                0,
+                AppConstants.spaceLg,
+                AppConstants.spaceSm,
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    l10n.t('choose_language'),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<String>(
+                    segments: [
+                      ButtonSegment(
+                        value: 'en',
+                        label: Text(l10n.t('english')),
+                        icon: const Icon(Icons.language_rounded),
+                      ),
+                      ButtonSegment(
+                        value: 'ny',
+                        label: Text(l10n.t('chichewa')),
+                        icon: const Icon(Icons.translate_rounded),
+                      ),
+                    ],
+                    selected: {selectedCode},
+                    onSelectionChanged: (selection) async {
+                      await repo.setLanguageCode(selection.first);
+                    },
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -159,13 +198,21 @@ class _LandingScreenState extends State<LandingScreen> {
                         ),
                         const SizedBox(height: AppConstants.spaceXl),
                         Text(
-                          page.title,
+                          page.title == _pages[0].title
+                              ? l10n.t('snap_title')
+                              : page.title == _pages[1].title
+                                  ? l10n.t('ai_title')
+                                  : l10n.t('track_title'),
                           style: theme.textTheme.headlineMedium,
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: AppConstants.spaceSm),
                         Text(
-                          page.description,
+                          page.description == _pages[0].description
+                              ? l10n.t('snap_description')
+                              : page.description == _pages[1].description
+                                  ? l10n.t('ai_description')
+                                  : l10n.t('track_description'),
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -196,7 +243,7 @@ class _LandingScreenState extends State<LandingScreen> {
             Padding(
               padding: const EdgeInsets.all(AppConstants.spaceLg),
               child: PrimaryButton(
-                label: isLast ? 'Get Started' : 'Next',
+                label: l10n.t(isLast ? 'get_started' : 'next'),
                 icon: isLast ? Icons.arrow_forward_rounded : null,
                 onPressed: _next,
               ),

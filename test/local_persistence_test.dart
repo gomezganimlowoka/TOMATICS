@@ -99,21 +99,25 @@ void main() {
   });
 
   group('PreferencesService', () {
-    test('persists onboarding, themeMode, and autoSaveScans', () async {
+    test('persists onboarding, themeMode, language, and autoSaveScans',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = PreferencesService();
 
       expect(await prefs.isOnboardingCompleted(), isFalse);
       expect(await prefs.getThemeMode(), equals(ThemeMode.system));
       expect(await prefs.isAutoSaveScansEnabled(), isTrue);
+      expect(await prefs.getLanguageCode(), 'en');
 
       await prefs.setOnboardingCompleted(true);
       await prefs.setThemeMode(ThemeMode.dark);
       await prefs.setAutoSaveScansEnabled(false);
+      await prefs.setLanguageCode('ny');
 
       expect(await prefs.isOnboardingCompleted(), isTrue);
       expect(await prefs.getThemeMode(), equals(ThemeMode.dark));
       expect(await prefs.isAutoSaveScansEnabled(), isFalse);
+      expect(await prefs.getLanguageCode(), 'ny');
     });
   });
 

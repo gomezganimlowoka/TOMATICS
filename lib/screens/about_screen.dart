@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/localization/app_localizations.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/scan_repository.dart';
 import 'landing_screen.dart';
@@ -114,10 +115,11 @@ class AboutScreen extends StatelessWidget {
     final authRepo = authRepository ?? AuthRepository.instance;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings & About'),
+        title: Text(l10n.t('settings_about')),
         scrolledUnderElevation: 0,
       ),
       body: ListenableBuilder(
@@ -310,14 +312,14 @@ class AboutScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
-                                Icons.palette_outlined,
+                                Icons.translate_rounded,
                                 size: 19,
                                 color: scheme.onPrimaryContainer,
                               ),
                             ),
                             const SizedBox(width: 12),
                             Text(
-                              'Appearance',
+                              l10n.t('language'),
                               style: theme.textTheme.titleSmall,
                             ),
                           ],
@@ -325,27 +327,20 @@ class AboutScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
-                          child: SegmentedButton<ThemeMode>(
-                            segments: const [
+                          child: SegmentedButton<String>(
+                            segments: [
                               ButtonSegment(
-                                value: ThemeMode.system,
-                                label: Text('System'),
-                                icon: Icon(Icons.brightness_auto_outlined),
+                                value: 'en',
+                                label: Text(l10n.t('english')),
                               ),
                               ButtonSegment(
-                                value: ThemeMode.light,
-                                label: Text('Light'),
-                                icon: Icon(Icons.light_mode_outlined),
-                              ),
-                              ButtonSegment(
-                                value: ThemeMode.dark,
-                                label: Text('Dark'),
-                                icon: Icon(Icons.dark_mode_outlined),
+                                value: 'ny',
+                                label: Text(l10n.t('chichewa')),
                               ),
                             ],
-                            selected: {repo.themeMode},
+                            selected: {repo.languageCode},
                             onSelectionChanged: (selection) {
-                              repo.setThemeMode(selection.first);
+                              repo.setLanguageCode(selection.first);
                             },
                           ),
                         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
+import '../core/localization/app_localizations.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/scan_repository.dart';
 import '../widgets/app_buttons.dart';
@@ -31,9 +32,29 @@ class HomeScreen extends StatelessWidget {
     final authRepo = authRepository ?? AuthRepository.instance;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: l10n.t(
+            theme.brightness == Brightness.dark
+                ? 'switch_to_light'
+                : 'switch_to_dark',
+          ),
+          icon: Icon(
+            theme.brightness == Brightness.dark
+                ? Icons.light_mode_outlined
+                : Icons.dark_mode_outlined,
+          ),
+          onPressed: () {
+            repo.setThemeMode(
+              theme.brightness == Brightness.dark
+                  ? ThemeMode.light
+                  : ThemeMode.dark,
+            );
+          },
+        ),
         title: Row(
           children: [
             ClipOval(
@@ -102,13 +123,13 @@ class HomeScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Field Summary',
+                        l10n.t('field_summary'),
                         style: theme.textTheme.titleMedium,
                       ),
                       if (stats.totalScans > 0)
                         TextButton(
                           onPressed: () => onNavigateToTab?.call(2),
-                          child: const Text('View history'),
+                          child: Text(l10n.t('view_history')),
                         ),
                     ],
                   ),
@@ -117,7 +138,7 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _StatTile(
-                          label: 'Total Scans',
+                          label: l10n.t('total_scans'),
                           value: '${stats.totalScans}',
                           icon: Icons.analytics_outlined,
                           color: scheme.primary,
@@ -126,7 +147,7 @@ class HomeScreen extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: _StatTile(
-                          label: 'Healthy',
+                          label: l10n.t('healthy'),
                           value: '${stats.healthyCount}',
                           icon: Icons.eco_outlined,
                           color: AppColors.success,
@@ -135,7 +156,7 @@ class HomeScreen extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: _StatTile(
-                          label: 'Active Issues',
+                          label: l10n.t('active_issues'),
                           value: '${stats.activeIssueCount}',
                           icon: Icons.warning_amber_rounded,
                           color: stats.activeIssueCount > 0
@@ -150,7 +171,7 @@ class HomeScreen extends StatelessWidget {
 
                   if (recent.isNotEmpty) ...[
                     Text(
-                      'Recent Scans',
+                      l10n.t('recent_scans'),
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: AppConstants.spaceSm),
@@ -202,7 +223,7 @@ class HomeScreen extends StatelessWidget {
                   ],
 
                   Text(
-                    'Capture tips for best accuracy',
+                    l10n.t('capture_tips'),
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: AppConstants.spaceSm),
@@ -255,6 +276,7 @@ class _HeroScanBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Card(
       color: scheme.primaryContainer,
@@ -268,7 +290,9 @@ class _HeroScanBanner extends StatelessWidget {
           children: [
             const SizedBox(height: 10),
             Text(
-              'Check your tomato crop in seconds',
+              l10n.isChichewa
+                  ? 'Yang\'anani mbewu yanu ya tomato mwachangu'
+                  : 'Check your tomato crop in seconds',
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: scheme.onPrimaryContainer,
               ),
@@ -276,14 +300,16 @@ class _HeroScanBanner extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Detect 11 leaf conditions locally and keep a private log of every plant.',
+              l10n.isChichewa
+                  ? 'Dziwani matenda a tsamba khumi ndi limodzi pa foni ndikusunga mbiri ya chomera chilichonse.'
+                  : 'Detect 11 leaf conditions locally and keep a private log of every plant.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onPrimaryContainer.withValues(alpha: 0.85),
               ),
             ),
             const SizedBox(height: AppConstants.spaceMd),
             PrimaryButton(
-              label: 'Start Detection',
+              label: l10n.t('start_detection'),
               icon: Icons.camera_alt_rounded,
               onPressed: onStartScan,
             ),

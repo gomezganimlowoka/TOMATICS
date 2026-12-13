@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../repositories/auth_repository.dart';
 import '../repositories/scan_repository.dart';
+import '../core/localization/app_localizations.dart';
 import 'about_screen.dart';
 import 'guide_screen.dart';
 import 'history_screen.dart';
@@ -54,6 +55,7 @@ class _MainScreenState extends State<MainScreen> {
   /// Builds the persistent tab stack and bottom navigation destinations.
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final screens = [
       HomeScreen(
         repository: _repo,
@@ -91,15 +93,15 @@ class _MainScreenState extends State<MainScreen> {
             onDestinationSelected: _selectTab,
             animationDuration: const Duration(milliseconds: 350),
             destinations: [
-              const NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Home',
+              NavigationDestination(
+                icon: const Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home_rounded),
+                label: l10n.t('home'),
               ),
-              const NavigationDestination(
-                icon: Icon(Icons.document_scanner_outlined),
-                selectedIcon: Icon(Icons.document_scanner_rounded),
-                label: 'Scan',
+              NavigationDestination(
+                icon: const Icon(Icons.document_scanner_outlined),
+                selectedIcon: const Icon(Icons.document_scanner_rounded),
+                label: l10n.t('scan'),
               ),
               NavigationDestination(
                 icon: Badge(
@@ -112,22 +114,22 @@ class _MainScreenState extends State<MainScreen> {
                   label: Text('$activeIssues'),
                   child: const Icon(Icons.history_rounded),
                 ),
-                label: 'History',
+                label: l10n.t('history'),
               ),
-              const NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book_rounded),
-                label: 'Guide',
+              NavigationDestination(
+                icon: const Icon(Icons.menu_book_outlined),
+                selectedIcon: const Icon(Icons.menu_book_rounded),
+                label: l10n.t('guide'),
               ),
-              const NavigationDestination(
-                icon: Icon(Icons.cloud_outlined),
-                selectedIcon: Icon(Icons.cloud_rounded),
-                label: 'Weather',
+              NavigationDestination(
+                icon: const Icon(Icons.cloud_outlined),
+                selectedIcon: const Icon(Icons.cloud_rounded),
+                label: l10n.t('weather'),
               ),
-              const NavigationDestination(
-                icon: Icon(Icons.tune_outlined),
-                selectedIcon: Icon(Icons.tune_rounded),
-                label: 'Settings',
+              NavigationDestination(
+                icon: const Icon(Icons.tune_outlined),
+                selectedIcon: const Icon(Icons.tune_rounded),
+                label: l10n.t('settings'),
               ),
             ],
           ),

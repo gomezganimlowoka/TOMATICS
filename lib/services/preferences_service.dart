@@ -11,6 +11,7 @@ class PreferencesService {
   static const String _keyOnboardingCompleted = 'onboarding_completed';
   static const String _keyThemeMode = 'theme_mode';
   static const String _keyAutoSaveScans = 'auto_save_scans';
+  static const String _keyLanguageCode = 'language_code';
   static const String _keyCurrentUserId = 'current_user_id';
   static const String _keySessionActivity = 'session_last_activity';
 
@@ -65,6 +66,19 @@ class PreferencesService {
   Future<void> setAutoSaveScansEnabled(bool value) async {
     final prefs = await _getPrefs();
     await prefs.setBool(_keyAutoSaveScans, value);
+  }
+
+  /// Reads the selected UI language, defaulting to English.
+  Future<String> getLanguageCode() async {
+    final prefs = await _getPrefs();
+    final code = prefs.getString(_keyLanguageCode);
+    return code == 'ny' ? 'ny' : 'en';
+  }
+
+  /// Persists the selected UI language.
+  Future<void> setLanguageCode(String code) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(_keyLanguageCode, code == 'ny' ? 'ny' : 'en');
   }
 
   /// Reads the active local account identifier, if one is stored.

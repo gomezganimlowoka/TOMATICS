@@ -113,6 +113,7 @@ void main() {
         preferencesService: PreferencesService(),
       );
       await repository.initialize();
+      await repository.setThemeMode(ThemeMode.light);
 
       final sourceImage = File('${tempDir.path}/leaf.png');
       await sourceImage.writeAsBytes(_kSamplePngBytes);
@@ -135,6 +136,12 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.runAsync(() async {
+      await repository.setThemeMode(ThemeMode.dark);
+    });
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(repository.themeMode, ThemeMode.dark);
 
     // Home dashboard shows stats & recent scan
     expect(find.text('Field Summary'), findsOneWidget);
@@ -180,6 +187,12 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 200));
     expect(repository.themeMode, equals(ThemeMode.dark));
+
+    await tester.runAsync(() async {
+      await repository.setLanguageCode('ny');
+    });
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Makonda & Za App'), findsOneWidget);
 
     // Verify ResultsScreen renders saved record details
     await tester.pumpWidget(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'core/constants/app_constants.dart';
+import 'core/localization/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/scan_repository.dart';
@@ -154,10 +155,16 @@ class _TomaticAppState extends State<TomaticApp> with WidgetsBindingObserver {
           return MaterialApp(
             navigatorKey: _navigatorKey,
             title: AppConstants.appName,
+            locale: const Locale('en'),
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: _repo.themeMode,
+            themeAnimationDuration: Duration.zero,
+            builder: (context, child) => AppLanguageScope(
+              languageCode: _repo.languageCode,
+              child: child ?? const SizedBox.shrink(),
+            ),
             home: widget.home ??
                 SplashScreen(
                   repository: _repo,
