@@ -195,6 +195,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Disease Guide'), findsOneWidget);
     expect(find.text('Bacterial Spot'), findsOneWidget);
+    final selectedGuideFilter =
+        tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'All'));
+    expect(
+      (selectedGuideFilter.label as Text).style?.color,
+      Theme.of(tester.element(find.text('Disease Guide')))
+          .colorScheme
+          .onPrimaryContainer,
+    );
     await tester.scrollUntilVisible(
       find.text('Powdery Mildew'),
       250,

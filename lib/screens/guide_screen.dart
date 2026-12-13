@@ -46,6 +46,7 @@ class _GuideScreenState extends State<GuideScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final categories = DiseaseCategory.values
         .where((c) => c != DiseaseCategory.unknown)
         .toList();
@@ -99,7 +100,14 @@ class _GuideScreenState extends State<GuideScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: FilterChip(
-                          label: const Text('All'),
+                          label: Text(
+                            'All',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: _selectedCategory == null
+                                  ? scheme.onPrimaryContainer
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
                           selected: _selectedCategory == null,
                           onSelected: (_) =>
                               setState(() => _selectedCategory = null),
@@ -109,7 +117,14 @@ class _GuideScreenState extends State<GuideScreen> {
                         (category) => Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: FilterChip(
-                            label: Text(category.label),
+                            label: Text(
+                              category.label,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: _selectedCategory == category
+                                    ? scheme.onPrimaryContainer
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
                             selected: _selectedCategory == category,
                             onSelected: (_) => setState(() {
                               _selectedCategory = _selectedCategory == category
