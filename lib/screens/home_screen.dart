@@ -36,25 +36,6 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: l10n.t(
-            theme.brightness == Brightness.dark
-                ? 'switch_to_light'
-                : 'switch_to_dark',
-          ),
-          icon: Icon(
-            theme.brightness == Brightness.dark
-                ? Icons.light_mode_outlined
-                : Icons.dark_mode_outlined,
-          ),
-          onPressed: () {
-            repo.setThemeMode(
-              theme.brightness == Brightness.dark
-                  ? ThemeMode.light
-                  : ThemeMode.dark,
-            );
-          },
-        ),
         title: Row(
           children: [
             ClipOval(

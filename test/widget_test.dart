@@ -142,6 +142,7 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 200));
     expect(repository.themeMode, ThemeMode.dark);
+    expect(find.byTooltip('Switch to light mode'), findsNothing);
 
     // Home dashboard shows stats & recent scan
     expect(find.text('Field Summary'), findsOneWidget);
@@ -154,6 +155,30 @@ void main() {
 
     expect(find.text('Scan History'), findsOneWidget);
     expect(find.text('Early Blight'), findsOneWidget);
+    final selectedHistoryFilter =
+        tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'All'));
+    expect(
+      (selectedHistoryFilter.label as Text).style?.color,
+      Theme.of(tester.element(find.text('Scan History')))
+          .colorScheme
+          .onPrimaryContainer,
+    );
+    await tester.runAsync(() async {
+      await repository.setThemeMode(ThemeMode.light);
+    });
+    await tester.pump(const Duration(milliseconds: 200));
+    final selectedHistoryFilterInLightMode =
+        tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'All'));
+    expect(
+      (selectedHistoryFilterInLightMode.label as Text).style?.color,
+      Theme.of(tester.element(find.text('Scan History')))
+          .colorScheme
+          .onPrimaryContainer,
+    );
+    await tester.runAsync(() async {
+      await repository.setThemeMode(ThemeMode.dark);
+    });
+    await tester.pump(const Duration(milliseconds: 200));
 
     // Filter to Healthy should hide Early Blight
     await tester.tap(find.widgetWithText(FilterChip, 'Healthy'));
@@ -181,6 +206,10 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Settings & About'), findsOneWidget);
+    expect(
+      find.byTooltip('Switch to light mode'),
+      findsOneWidget,
+    );
 
     await tester.runAsync(() async {
       await repository.setThemeMode(ThemeMode.dark);
