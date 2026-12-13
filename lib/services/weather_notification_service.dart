@@ -23,7 +23,7 @@ class WeatherNotificationService {
 
     final initialized = await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/launcher_icon'),
+        android: AndroidInitializationSettings('tomatic_notification'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
@@ -75,6 +75,7 @@ class WeatherNotificationService {
           'weather_changes',
           'Weather changes',
           channelDescription: 'Important changes to your local forecast.',
+          icon: 'tomatic_notification',
           importance: Importance.high,
           priority: Priority.high,
         ),

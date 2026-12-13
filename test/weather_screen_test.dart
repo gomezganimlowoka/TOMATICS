@@ -11,6 +11,7 @@ import 'package:tomatic/services/weather_service.dart';
 /// Supplies deterministic forecasts so the weather screen needs no network.
 class _ForecastWeatherService extends WeatherService {
   bool conditionsChanged = false;
+  bool highRiskForecast = false;
   int localForecastRequests = 0;
 
   /// Counts local-location lookups and returns a fixed sample forecast.
@@ -85,8 +86,8 @@ class _ForecastWeatherService extends WeatherService {
           WeatherDay(
             date: DateTime.now(),
             minTemperature: 17,
-            maxTemperature: 27,
-            rainProbability: 20,
+            maxTemperature: highRiskForecast ? 36 : 27,
+            rainProbability: highRiskForecast ? 70 : 20,
             weatherCode: 1,
           ),
         ],
@@ -106,6 +107,7 @@ class _OfflineWeatherService extends WeatherService {
 /// Records weather notifications without invoking platform plugin APIs.
 class _AllowedWeatherNotifications extends WeatherNotificationService {
   final List<String> locationsAlerted = [];
+  final List<WeatherChange> alertsShown = [];
 
   /// Skips plugin initialization in widget tests.
   @override
@@ -123,6 +125,7 @@ class _AllowedWeatherNotifications extends WeatherNotificationService {
     int id = 0,
   }) async {
     locationsAlerted.add(locationName!);
+    alertsShown.add(change);
   }
 }
 
@@ -231,6 +234,7 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final weatherService = _ForecastWeatherService();
+    weatherService.highRiskForecast = true;
     final notificationService = _AllowedWeatherNotifications();
     await tester.pumpWidget(
       MaterialApp(
@@ -259,6 +263,11 @@ void main() {
     await tester.ensureVisible(alertSwitches.at(0));
     await tester.tap(alertSwitches.at(0));
     await tester.pumpAndSettle();
+    expect(
+      notificationService.alertsShown
+          .where((alert) => alert.title == 'High rain and heat risk'),
+      hasLength(1),
+    );
 
     weatherService.conditionsChanged = true;
     await tester.tap(find.byTooltip('Refresh forecast'));
@@ -267,6 +276,11 @@ void main() {
       notificationService.locationsAlerted,
       contains('Lilongwe, Central Region, Malawi'),
     );
+    expect(
+      notificationService.alertsShown
+          .where((alert) => alert.title == 'High rain and heat risk'),
+      hasLength(1),
+    );
 
     final persisted = await SharedPreferences.getInstance();
     final locations = persisted.getStringList('weather_saved_locations_v1')!;
@@ -274,6 +288,24 @@ void main() {
     expect(
       locations.map((item) =>
           (jsonDecode(item) as Map<String, dynamic>)['alertsEnabled']),
+      everyElement(isTrue),
+    );
+    expect(
+      persisted.getStringList('weather_notified_risks_v1'),
+      hasLength(1),
+    );
+
+    await tester.tap(find.byTooltip('Weather notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Weather notifications'), findsOneWidget);
+    expect(find.text('High rain and heat risk'), findsOneWidget);
+    expect(find.text('Conditions changed'), findsOneWidget);
+    final notificationHistory =
+        persisted.getStringList('weather_notification_history_v1')!;
+    expect(
+      notificationHistory.map(
+        (item) => (jsonDecode(item) as Map<String, dynamic>)['isRead'],
+      ),
       everyElement(isTrue),
     );
   });

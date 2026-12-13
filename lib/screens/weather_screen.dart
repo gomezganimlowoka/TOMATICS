@@ -33,6 +33,9 @@ class WeatherScreen extends StatefulWidget {
 class _WeatherScreenState extends State<WeatherScreen>
     with WidgetsBindingObserver {
   static const _locationsPreferenceKey = 'weather_saved_locations_v1';
+  static const _notifiedRiskKeysPreferenceKey = 'weather_notified_risks_v1';
+  static const _notificationHistoryPreferenceKey =
+      'weather_notification_history_v1';
   static const _refreshInterval = Duration(minutes: 45);
 
   late final WeatherService _weatherService =
@@ -43,6 +46,8 @@ class _WeatherScreenState extends State<WeatherScreen>
   final List<WeatherLocation> _locations = [];
   final Map<String, WeatherForecast> _forecasts = {};
   final Map<String, WeatherForecast> _previousForecasts = {};
+  final Set<String> _notifiedRiskKeys = {};
+  final List<WeatherNotificationRecord> _notificationHistory = [];
   List<DistrictWeatherForecast> _districtForecasts = [];
   Timer? _refreshTimer;
   DateTime? _lastUpdated;
@@ -96,6 +101,18 @@ class _WeatherScreenState extends State<WeatherScreen>
   Future<void> _initialize() async {
     _hasInitialized = true;
     final preferences = await SharedPreferences.getInstance();
+    _notifiedRiskKeys
+        .addAll(preferences.getStringList(_notifiedRiskKeysPreferenceKey) ?? []);
+    _notificationHistory
+      ..clear()
+      ..addAll(
+        (preferences.getStringList(_notificationHistoryPreferenceKey) ?? [])
+            .map(
+          (item) => WeatherNotificationRecord.fromJson(
+            jsonDecode(item) as Map<String, dynamic>,
+          ),
+        ),
+      );
     final storedLocations =
         preferences.getStringList(_locationsPreferenceKey) ?? const [];
     final decodedLocations = storedLocations
@@ -160,11 +177,182 @@ class _WeatherScreenState extends State<WeatherScreen>
 
     final index = _locations.indexWhere((item) => item.id == location.id);
     if (index == -1) return;
+    final updatedLocation = location.copyWith(alertsEnabled: enabled);
     setState(() {
-      _locations[index] = location.copyWith(alertsEnabled: enabled);
+      _locations[index] = updatedLocation;
     });
     await _persistLocations();
+    if (enabled) {
+      final forecast = _forecasts[location.id];
+      if (forecast != null) {
+        await _showWeatherRiskAlerts(updatedLocation, forecast);
+      }
+    }
   }
+
+  /// Sends each forecast risk once per saved location and calendar date.
+  Future<void> _showWeatherRiskAlerts(
+    WeatherLocation location,
+    WeatherForecast forecast,
+  ) async {
+    if (!location.alertsEnabled) return;
+
+    for (final risk in detectWeatherRisks(forecast)) {
+      final dateKey =
+          '${risk.date.year}-${risk.date.month.toString().padLeft(2, '0')}-'
+          '${risk.date.day.toString().padLeft(2, '0')}';
+      final riskKey = '${location.id}:$dateKey';
+      if (_notifiedRiskKeys.contains(riskKey)) continue;
+
+      await _sendWeatherNotification(
+        WeatherChange(title: risk.title, message: risk.message),
+        locationName: location.name,
+        id: _notificationId('$riskKey:risk'),
+      );
+      _notifiedRiskKeys.add(riskKey);
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setStringList(
+        _notifiedRiskKeysPreferenceKey,
+        _notifiedRiskKeys.toList(),
+      );
+    }
+  }
+
+  /// Delivers an alert and adds it to the persistent in-app notification list.
+  Future<void> _sendWeatherNotification(
+    WeatherChange change, {
+    required String locationName,
+    required int id,
+  }) async {
+    await _notificationService.showWeatherChange(
+      change,
+      locationName: locationName,
+      id: id,
+    );
+    _notificationHistory.insert(
+      0,
+      WeatherNotificationRecord(
+        locationName: locationName,
+        title: change.title,
+        message: change.message,
+        createdAt: DateTime.now(),
+      ),
+    );
+    if (mounted) setState(() {});
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(
+      _notificationHistoryPreferenceKey,
+      _notificationHistory
+          .map((entry) => jsonEncode(entry.toJson()))
+          .toList(),
+    );
+  }
+
+  /// Marks inbox alerts as read and opens the weather notification sheet.
+  Future<void> _openWeatherNotifications() async {
+    if (_notificationHistory.any((entry) => !entry.isRead)) {
+      setState(() {
+        for (var index = 0; index < _notificationHistory.length; index++) {
+          _notificationHistory[index] =
+              _notificationHistory[index].copyWith(isRead: true);
+        }
+      });
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setStringList(
+        _notificationHistoryPreferenceKey,
+        _notificationHistory
+            .map((entry) => jsonEncode(entry.toJson()))
+            .toList(),
+      );
+    }
+
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final scheme = theme.colorScheme;
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.7,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                  child: Text(
+                    'Weather notifications',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+                Expanded(
+                  child: _notificationHistory.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No weather notifications yet.',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: _notificationHistory.length,
+                          itemBuilder: (context, index) {
+                            final entry = _notificationHistory[index];
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              child: ListTile(
+                                leading: Image.asset(
+                                  'assets/images/happy.png',
+                                  width: 40,
+                                  height: 40,
+                                  fit: BoxFit.contain,
+                                  semanticLabel: 'Tomatic',
+                                ),
+                                title: Text(
+                                  entry.title,
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                subtitle: Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        entry.message,
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        '${entry.locationName} · '
+                                        '${DateFormat.yMMMd().add_jm().format(entry.createdAt)}',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Creates a stable positive notification identifier from a key.
+  int _notificationId(String key) => key.codeUnits.fold<int>(
+        17,
+        (hash, unit) => (hash * 31 + unit) & 0x7fffffff,
+      );
 
   /// Gets a device-location forecast and saves it as the monitored place.
   Future<void> _refreshLocal() async {
@@ -251,15 +439,13 @@ class _WeatherScreenState extends State<WeatherScreen>
         });
         succeeded = true;
         if (change != null && location.alertsEnabled) {
-          await _notificationService.showWeatherChange(
+          await _sendWeatherNotification(
             change,
             locationName: location.name,
-            id: location.id.codeUnits.fold<int>(
-              17,
-              (hash, unit) => (hash * 31 + unit) & 0x7fffffff,
-            ),
+            id: _notificationId('${location.id}:forecast-change'),
           );
         }
+        await _showWeatherRiskAlerts(location, forecast);
       } on Exception catch (error) {
         if (mounted) setState(() => _errorMessage = error.toString());
       }
@@ -394,6 +580,18 @@ class _WeatherScreenState extends State<WeatherScreen>
       appBar: AppBar(
         title: const Text('Farm weather'),
         actions: [
+          IconButton(
+            tooltip: 'Weather notifications',
+            onPressed: _openWeatherNotifications,
+            icon: Badge(
+              isLabelVisible:
+                  _notificationHistory.any((entry) => !entry.isRead),
+              label: Text(
+                '${_notificationHistory.where((entry) => !entry.isRead).length}',
+              ),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
           IconButton(
             tooltip: 'Refresh forecast',
             onPressed: _isLoading ? null : _refresh,

@@ -59,17 +59,12 @@ class HomeScreen extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.only(right: AppConstants.spaceMd),
                 child: ActionChip(
-                  avatar: CircleAvatar(
-                    backgroundColor: scheme.primaryContainer,
-                    foregroundColor: scheme.onPrimary,
-                    child: Text(
-                      user.initials,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onPrimary,
-                      ),
+                  label: Text(
+                    user.firstName,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  label: Text(user.firstName),
                   onPressed: () => onNavigateToTab?.call(5),
                 ),
               );

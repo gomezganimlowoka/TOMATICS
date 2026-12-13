@@ -195,6 +195,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Disease Guide'), findsOneWidget);
     expect(find.text('Bacterial Spot'), findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNothing);
+    final bacterialSpotCard = find
+        .ancestor(
+          of: find.text('Bacterial Spot'),
+          matching: find.byType(Card),
+        )
+        .first;
+    expect(
+      find.descendant(of: bacterialSpotCard, matching: find.byType(Icon)),
+      findsNothing,
+    );
     final selectedGuideFilter =
         tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'All'));
     expect(

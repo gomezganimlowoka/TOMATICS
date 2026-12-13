@@ -182,6 +182,104 @@ class WeatherChange {
   const WeatherChange({required this.title, required this.message});
 }
 
+/// A locally stored weather alert shown in the notification inbox.
+class WeatherNotificationRecord {
+  final String locationName;
+  final String title;
+  final String message;
+  final DateTime createdAt;
+  final bool isRead;
+
+  /// Creates a weather alert entry with its inbox read state.
+  const WeatherNotificationRecord({
+    required this.locationName,
+    required this.title,
+    required this.message,
+    required this.createdAt,
+    this.isRead = false,
+  });
+
+  /// Creates an updated entry while preserving its alert details.
+  WeatherNotificationRecord copyWith({bool? isRead}) =>
+      WeatherNotificationRecord(
+        locationName: locationName,
+        title: title,
+        message: message,
+        createdAt: createdAt,
+        isRead: isRead ?? this.isRead,
+      );
+
+  /// Serializes this entry for the local weather notification inbox.
+  Map<String, Object> toJson() => {
+        'locationName': locationName,
+        'title': title,
+        'message': message,
+        'createdAt': createdAt.toIso8601String(),
+        'isRead': isRead,
+      };
+
+  /// Restores a weather alert entry from local preferences.
+  factory WeatherNotificationRecord.fromJson(Map<String, dynamic> json) =>
+      WeatherNotificationRecord(
+        locationName: json['locationName'] as String,
+        title: json['title'] as String,
+        message: json['message'] as String,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        isRead: json['isRead'] as bool? ?? false,
+      );
+}
+
+/// A date-specific alert for likely heavy rain or crop-stressing heat.
+class WeatherRiskAlert {
+  final DateTime date;
+  final String title;
+  final String message;
+
+  /// Creates a weather risk alert for one forecast day.
+  const WeatherRiskAlert({
+    required this.date,
+    required this.title,
+    required this.message,
+  });
+}
+
+/// Finds high-rain and extreme-heat risks in the next three forecast days.
+List<WeatherRiskAlert> detectWeatherRisks(WeatherForecast forecast) {
+  const highRainProbability = 60;
+  const extremeHeatTemperature = 35;
+  final alerts = <WeatherRiskAlert>[];
+
+  for (final day in forecast.days.take(3)) {
+    final risks = <String>[];
+    if (day.rainProbability >= highRainProbability) {
+      risks.add(
+        'Rain chance is ${day.rainProbability}%; avoid spraying before showers.',
+      );
+    }
+    if (day.maxTemperature >= extremeHeatTemperature) {
+      risks.add(
+        'High heat may stress crops; water early if possible.',
+      );
+    }
+    if (risks.isEmpty) continue;
+
+    final hasRainRisk = day.rainProbability >= highRainProbability;
+    final hasHeatRisk = day.maxTemperature >= extremeHeatTemperature;
+    alerts.add(
+      WeatherRiskAlert(
+        date: day.date,
+        title: hasRainRisk && hasHeatRisk
+            ? 'High rain and heat risk'
+            : hasRainRisk
+                ? 'Heavy rain likely'
+                : 'High heat expected',
+        message: risks.join(' '),
+      ),
+    );
+  }
+  return alerts;
+}
+
 /// Returns the first notable condition, temperature, or rain change.
 WeatherChange? detectWeatherChange(
   WeatherForecast previous,

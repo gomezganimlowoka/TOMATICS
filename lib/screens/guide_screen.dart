@@ -189,7 +189,6 @@ class _DiseaseCardState extends State<_DiseaseCard> {
   Widget build(BuildContext context) {
     final d = widget.disease;
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -201,24 +200,6 @@ class _DiseaseCardState extends State<_DiseaseCard> {
               padding: const EdgeInsets.all(AppConstants.spaceMd),
               child: Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: d.isHealthy
-                          ? scheme.primaryContainer
-                          : scheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      d.icon,
-                      size: 22,
-                      color: d.isHealthy
-                          ? scheme.onPrimaryContainer
-                          : scheme.onSecondaryContainer,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,15 +218,6 @@ class _DiseaseCardState extends State<_DiseaseCard> {
                   ),
                   const SizedBox(width: 8),
                   StatusBadge.severity(d.severity),
-                  const SizedBox(width: 4),
-                  AnimatedRotation(
-                    turns: _expanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
                 ],
               ),
             ),
