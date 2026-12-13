@@ -121,6 +121,27 @@ class AboutScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(l10n.t('settings_about')),
         scrolledUnderElevation: 0,
+        actions: [
+          IconButton(
+            tooltip: l10n.t(
+              theme.brightness == Brightness.dark
+                  ? 'switch_to_light'
+                  : 'switch_to_dark',
+            ),
+            icon: Icon(
+              theme.brightness == Brightness.dark
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+            onPressed: () {
+              repo.setThemeMode(
+                theme.brightness == Brightness.dark
+                    ? ThemeMode.light
+                    : ThemeMode.dark,
+              );
+            },
+          ),
+        ],
       ),
       body: ListenableBuilder(
         listenable: Listenable.merge([repo, authRepo]),

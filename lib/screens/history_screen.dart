@@ -143,9 +143,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             label: Text(
                               filter.label,
                               style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.brightness == Brightness.light
-                                    ? Colors.black
-                                    : Colors.white,
+                                color: _filter == filter
+                                    ? scheme.onPrimaryContainer
+                                    : scheme.onSurfaceVariant,
                               ),
                             ),
                             selected: _filter == filter,
