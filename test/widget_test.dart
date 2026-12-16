@@ -14,6 +14,7 @@ import 'package:tomatic/screens/results_screen.dart';
 import 'package:tomatic/services/image_storage_service.dart';
 import 'package:tomatic/services/local_database_service.dart';
 import 'package:tomatic/services/preferences_service.dart';
+import 'package:tomatic/widgets/status_badge.dart';
 
 // Minimal valid 1x1 transparent PNG bytes for Image.file widget tests.
 const List<int> _kSamplePngBytes = [
@@ -236,10 +237,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(repository.themeMode, equals(ThemeMode.dark));
 
-    await tester.runAsync(() async {
-      await repository.setLanguageCode('ny');
-    });
-    await tester.pump(const Duration(milliseconds: 200));
+    final languageDropdown = find.byType(DropdownButton<String>);
+    await tester.ensureVisible(languageDropdown);
+    await tester.tap(languageDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chichewa').last);
+    await tester.pumpAndSettle();
+    expect(repository.languageCode, 'ny');
     expect(find.text('Makonda & Za App'), findsOneWidget);
 
     // Verify ResultsScreen renders saved record details
@@ -259,6 +263,32 @@ void main() {
     expect(find.text('Target Spot'), findsOneWidget);
     expect(find.text('89%'), findsOneWidget);
     expect(find.text('MODEL CONFIDENCE BREAKDOWN'), findsOneWidget);
+    final resultScheme =
+        Theme.of(tester.element(find.text('Diagnosis'))).colorScheme;
+    final dateChip = tester.widget<Chip>(find.byType(Chip).first);
+    expect(dateChip.backgroundColor, resultScheme.primaryContainer);
+    expect(
+      (dateChip.label as Text).style?.color,
+      resultScheme.onPrimaryContainer,
+    );
+    final resolvedChip = tester.widget<FilterChip>(find.byType(FilterChip));
+    final resolvedColor = resolvedChip.selected
+        ? resultScheme.onPrimaryContainer
+        : resultScheme.onSurfaceVariant;
+    expect(
+      (resolvedChip.label as Text).style?.color,
+      resolvedColor,
+    );
+    final severityBadge = find.byType(StatusBadge).last;
+    final resolvedChipFinder = find.byType(FilterChip);
+    expect(
+      tester.getSize(resolvedChipFinder).height,
+      tester.getSize(severityBadge).height,
+    );
+    expect(
+      tester.getTopLeft(resolvedChipFinder).dx,
+      greaterThan(tester.getTopRight(severityBadge).dx),
+    );
 
     await tester.runAsync(() async {
       await dbService.close();

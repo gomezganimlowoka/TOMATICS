@@ -299,10 +299,18 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     children: [
                       if (saved != null)
                         Chip(
-                          avatar: const Icon(Icons.schedule_rounded, size: 16),
+                          backgroundColor: scheme.primaryContainer,
+                          avatar: Icon(
+                            Icons.schedule_rounded,
+                            size: 16,
+                            color: scheme.onPrimaryContainer,
+                          ),
                           label: Text(
                             DateFormat('MMM d, y • HH:mm')
                                 .format(saved.createdAt),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: scheme.onPrimaryContainer,
+                            ),
                           ),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -337,25 +345,44 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  StatusBadge.severity(info.severity),
-                  if (saved != null && !info.isHealthy && !info.isUnknown)
-                    FilterChip(
-                      selected: saved.isResolved,
-                      label: Text(
-                        saved.isResolved ? 'Marked Resolved' : 'Mark Resolved',
+                  SizedBox(
+                    height: 36,
+                    child: StatusBadge.severity(info.severity),
+                  ),
+                  if (saved != null && !info.isHealthy && !info.isUnknown) ...[
+                    const Spacer(),
+                    SizedBox(
+                      height: 36,
+                      child: FilterChip(
+                        selected: saved.isResolved,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        label: Text(
+                          saved.isResolved
+                              ? 'Marked Resolved'
+                              : 'Mark Resolved',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: saved.isResolved
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        avatar: Icon(
+                          saved.isResolved
+                              ? Icons.task_alt_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          size: 16,
+                          color: saved.isResolved
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                        onSelected: (_) => _toggleResolved(),
                       ),
-                      avatar: Icon(
-                        saved.isResolved
-                            ? Icons.task_alt_rounded
-                            : Icons.radio_button_unchecked_rounded,
-                        size: 16,
-                      ),
-                      onSelected: (_) => _toggleResolved(),
                     ),
+                  ],
                 ],
               ),
               if (isLowConfidence) ...[

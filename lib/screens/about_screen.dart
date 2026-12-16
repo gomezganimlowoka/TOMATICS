@@ -346,24 +346,24 @@ class AboutScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: SegmentedButton<String>(
-                            segments: [
-                              ButtonSegment(
-                                value: 'en',
-                                label: Text(l10n.t('english')),
-                              ),
-                              ButtonSegment(
-                                value: 'ny',
-                                label: Text(l10n.t('chichewa')),
-                              ),
-                            ],
-                            selected: {repo.languageCode},
-                            onSelectionChanged: (selection) {
-                              repo.setLanguageCode(selection.first);
-                            },
-                          ),
+                        DropdownButton<String>(
+                          value: repo.languageCode,
+                          isExpanded: true,
+                          items: [
+                            DropdownMenuItem(
+                              value: 'en',
+                              child: Text(l10n.t('english')),
+                            ),
+                            DropdownMenuItem(
+                              value: 'ny',
+                              child: Text(l10n.t('chichewa')),
+                            ),
+                          ],
+                          onChanged: (languageCode) {
+                            if (languageCode != null) {
+                              repo.setLanguageCode(languageCode);
+                            }
+                          },
                         ),
                         const SizedBox(height: 12),
                         Divider(color: scheme.outlineVariant),

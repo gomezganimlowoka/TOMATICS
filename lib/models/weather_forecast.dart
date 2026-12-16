@@ -189,6 +189,7 @@ class WeatherNotificationRecord {
   final String message;
   final DateTime createdAt;
   final bool isRead;
+  final int? notificationId;
 
   /// Creates a weather alert entry with its inbox read state.
   const WeatherNotificationRecord({
@@ -197,6 +198,7 @@ class WeatherNotificationRecord {
     required this.message,
     required this.createdAt,
     this.isRead = false,
+    this.notificationId,
   });
 
   /// Creates an updated entry while preserving its alert details.
@@ -207,15 +209,17 @@ class WeatherNotificationRecord {
         message: message,
         createdAt: createdAt,
         isRead: isRead ?? this.isRead,
+        notificationId: notificationId,
       );
 
   /// Serializes this entry for the local weather notification inbox.
-  Map<String, Object> toJson() => {
+  Map<String, Object?> toJson() => {
         'locationName': locationName,
         'title': title,
         'message': message,
         'createdAt': createdAt.toIso8601String(),
         'isRead': isRead,
+        'notificationId': notificationId,
       };
 
   /// Restores a weather alert entry from local preferences.
@@ -226,6 +230,7 @@ class WeatherNotificationRecord {
         message: json['message'] as String,
         createdAt: DateTime.parse(json['createdAt'] as String),
         isRead: json['isRead'] as bool? ?? false,
+        notificationId: json['notificationId'] as int?,
       );
 }
 

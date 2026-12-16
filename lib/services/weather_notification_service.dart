@@ -58,6 +58,26 @@ class WeatherNotificationService {
         false;
   }
 
+  /// Removes one weather notification from the platform notification tray.
+  Future<void> cancel(int id) async {
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return;
+    }
+    await _plugin.cancel(id: id);
+  }
+
+  /// Removes all app notifications from the platform notification tray.
+  Future<void> cancelAll() async {
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return;
+    }
+    await _plugin.cancelAll();
+  }
+
   /// Displays a forecast-change alert, optionally prefixed by its location.
   Future<void> showWeatherChange(
     WeatherChange change, {

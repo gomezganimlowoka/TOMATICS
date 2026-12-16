@@ -101,8 +101,8 @@ class _WeatherScreenState extends State<WeatherScreen>
   Future<void> _initialize() async {
     _hasInitialized = true;
     final preferences = await SharedPreferences.getInstance();
-    _notifiedRiskKeys
-        .addAll(preferences.getStringList(_notifiedRiskKeysPreferenceKey) ?? []);
+    _notifiedRiskKeys.addAll(
+        preferences.getStringList(_notifiedRiskKeysPreferenceKey) ?? []);
     _notificationHistory
       ..clear()
       ..addAll(
@@ -197,25 +197,35 @@ class _WeatherScreenState extends State<WeatherScreen>
   ) async {
     if (!location.alertsEnabled) return;
 
-    for (final risk in detectWeatherRisks(forecast)) {
-      final dateKey =
-          '${risk.date.year}-${risk.date.month.toString().padLeft(2, '0')}-'
-          '${risk.date.day.toString().padLeft(2, '0')}';
-      final riskKey = '${location.id}:$dateKey';
-      if (_notifiedRiskKeys.contains(riskKey)) continue;
+    final risks = detectWeatherRisks(forecast);
+    if (risks.isEmpty) return;
 
-      await _sendWeatherNotification(
-        WeatherChange(title: risk.title, message: risk.message),
-        locationName: location.name,
-        id: _notificationId('$riskKey:risk'),
-      );
-      _notifiedRiskKeys.add(riskKey);
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setStringList(
-        _notifiedRiskKeysPreferenceKey,
-        _notifiedRiskKeys.toList(),
-      );
-    }
+    final today = DateTime.now();
+    final dateKey = '${today.year}-${today.month.toString().padLeft(2, '0')}-'
+        '${today.day.toString().padLeft(2, '0')}';
+    final riskKey = '${location.id}:$dateKey:daily-risk';
+    if (_notifiedRiskKeys.contains(riskKey)) return;
+
+    final titles = risks.map((risk) => risk.title).toSet();
+    final message = risks
+        .map(
+          (risk) => '${DateFormat.E().format(risk.date)}: ${risk.message}',
+        )
+        .join(' ');
+    await _sendWeatherNotification(
+      WeatherChange(
+        title: titles.length == 1 ? titles.single : 'Weather risks ahead',
+        message: message,
+      ),
+      locationName: location.name,
+      id: _notificationId(riskKey),
+    );
+    _notifiedRiskKeys.add(riskKey);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(
+      _notifiedRiskKeysPreferenceKey,
+      _notifiedRiskKeys.toList(),
+    );
   }
 
   /// Delivers an alert and adds it to the persistent in-app notification list.
@@ -236,16 +246,41 @@ class _WeatherScreenState extends State<WeatherScreen>
         title: change.title,
         message: change.message,
         createdAt: DateTime.now(),
+        notificationId: id,
       ),
     );
     if (mounted) setState(() {});
+    await _persistNotificationHistory();
+  }
+
+  /// Persists notification inbox entries after reads or deletions.
+  Future<void> _persistNotificationHistory() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setStringList(
       _notificationHistoryPreferenceKey,
-      _notificationHistory
-          .map((entry) => jsonEncode(entry.toJson()))
-          .toList(),
+      _notificationHistory.map((entry) => jsonEncode(entry.toJson())).toList(),
     );
+  }
+
+  /// Removes an alert from the inbox and the platform tray.
+  Future<void> _deleteWeatherNotification(
+    WeatherNotificationRecord entry,
+  ) async {
+    final notificationId = entry.notificationId;
+    if (notificationId != null) {
+      await _notificationService.cancel(notificationId);
+    }
+    if (!mounted) return;
+    setState(() => _notificationHistory.remove(entry));
+    await _persistNotificationHistory();
+  }
+
+  /// Clears all weather alerts from the inbox and platform notification tray.
+  Future<void> _clearWeatherNotifications() async {
+    await _notificationService.cancelAll();
+    if (!mounted) return;
+    setState(_notificationHistory.clear);
+    await _persistNotificationHistory();
   }
 
   /// Marks inbox alerts as read and opens the weather notification sheet.
@@ -257,13 +292,7 @@ class _WeatherScreenState extends State<WeatherScreen>
               _notificationHistory[index].copyWith(isRead: true);
         }
       });
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setStringList(
-        _notificationHistoryPreferenceKey,
-        _notificationHistory
-            .map((entry) => jsonEncode(entry.toJson()))
-            .toList(),
-      );
+      await _persistNotificationHistory();
     }
 
     if (!mounted) return;
@@ -271,80 +300,107 @@ class _WeatherScreenState extends State<WeatherScreen>
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) {
-        final theme = Theme.of(sheetContext);
-        final scheme = theme.colorScheme;
-        return SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(sheetContext).height * 0.7,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                  child: Text(
-                    'Weather notifications',
-                    style: theme.textTheme.titleLarge,
-                  ),
-                ),
-                Expanded(
-                  child: _notificationHistory.isEmpty
-                      ? Center(
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final theme = Theme.of(context);
+          final scheme = theme.colorScheme;
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.7,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 12, 16),
+                    child: Row(
+                      children: [
+                        Expanded(
                           child: Text(
-                            'No weather notifications yet.',
-                            style: theme.textTheme.bodyMedium,
+                            'Weather notifications',
+                            style: theme.textTheme.titleLarge,
                           ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: _notificationHistory.length,
-                          itemBuilder: (context, index) {
-                            final entry = _notificationHistory[index];
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              child: ListTile(
-                                leading: Image.asset(
-                                  'assets/images/happy.png',
-                                  width: 40,
-                                  height: 40,
-                                  fit: BoxFit.contain,
-                                  semanticLabel: 'Tomatic',
-                                ),
-                                title: Text(
-                                  entry.title,
-                                  style: theme.textTheme.titleSmall,
-                                ),
-                                subtitle: Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        entry.message,
-                                        style: theme.textTheme.bodySmall,
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        '${entry.locationName} · '
-                                        '${DateFormat.yMMMd().add_jm().format(entry.createdAt)}',
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
+                        ),
+                        if (_notificationHistory.isNotEmpty)
+                          TextButton.icon(
+                            onPressed: () async {
+                              await _clearWeatherNotifications();
+                              if (context.mounted) setSheetState(() {});
+                            },
+                            icon: const Icon(Icons.delete_sweep_outlined),
+                            label: const Text('Clear all'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: _notificationHistory.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No weather notifications yet.',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            itemCount: _notificationHistory.length,
+                            itemBuilder: (context, index) {
+                              final entry = _notificationHistory[index];
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                child: ListTile(
+                                  leading: Image.asset(
+                                    'assets/images/happy.png',
+                                    width: 40,
+                                    height: 40,
+                                    fit: BoxFit.contain,
+                                    semanticLabel: 'Tomatic',
+                                  ),
+                                  title: Text(
+                                    entry.title,
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  trailing: IconButton(
+                                    tooltip: 'Delete notification',
+                                    onPressed: () async {
+                                      await _deleteWeatherNotification(entry);
+                                      if (context.mounted) {
+                                        setSheetState(() {});
+                                      }
+                                    },
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                  subtitle: Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          entry.message,
+                                          style: theme.textTheme.bodySmall,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          '${entry.locationName} · '
+                                          '${DateFormat.yMMMd().add_jm().format(entry.createdAt)}',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -554,14 +610,6 @@ class _WeatherScreenState extends State<WeatherScreen>
   String _locationId(double latitude, double longitude) =>
       '${latitude.toStringAsFixed(4)}_${longitude.toStringAsFixed(4)}';
 
-  /// Returns the currently selected saved place, if one exists.
-  WeatherLocation? get _selectedLocation {
-    for (final location in _locations) {
-      if (location.id == _selectedLocationId) return location;
-    }
-    return null;
-  }
-
   /// Delegates refresh to the saved-place or district forecast flow.
   Future<void> _refresh() async {
     await _refreshAll();
@@ -572,9 +620,6 @@ class _WeatherScreenState extends State<WeatherScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final selectedLocation = _selectedLocation;
-    final forecast =
-        selectedLocation == null ? null : _forecasts[selectedLocation.id];
 
     return Scaffold(
       appBar: AppBar(
@@ -725,50 +770,64 @@ class _WeatherScreenState extends State<WeatherScreen>
               Text('Saved locations', style: theme.textTheme.titleLarge),
               const SizedBox(height: AppConstants.spaceSm),
               ..._locations.map(
-                (location) => Card(
-                  margin: const EdgeInsets.only(bottom: AppConstants.spaceSm),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        selected: location.id == _selectedLocationId,
-                        leading: Icon(
-                          location.name == 'My location'
-                              ? Icons.my_location_rounded
-                              : Icons.location_on_outlined,
-                          color: scheme.primary,
+                (location) {
+                  final forecast = _forecasts[location.id];
+                  return Card(
+                    key: ValueKey('saved-location-${location.id}'),
+                    margin: const EdgeInsets.only(bottom: AppConstants.spaceSm),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          selected: location.id == _selectedLocationId,
+                          leading: Icon(
+                            location.name == 'My location'
+                                ? Icons.my_location_rounded
+                                : Icons.location_on_outlined,
+                            color: scheme.primary,
+                          ),
+                          title: Text(location.name),
+                          onTap: () => setState(
+                            () => _selectedLocationId = location.id,
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'Remove ${location.name}',
+                            onPressed: () => _removeLocation(location),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
                         ),
-                        title: Text(location.name),
-                        onTap: () => setState(
-                          () => _selectedLocationId = location.id,
+                        SwitchListTile(
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 16),
+                          title: const Text('Weather alerts'),
+                          subtitle: const Text('Notify about notable changes'),
+                          value: location.alertsEnabled,
+                          onChanged: (enabled) =>
+                              _setLocationAlerts(location, enabled),
                         ),
-                        trailing: IconButton(
-                          tooltip: 'Remove ${location.name}',
-                          onPressed: () => _removeLocation(location),
-                          icon: const Icon(Icons.close_rounded),
+                        ExpansionTile(
+                          key: PageStorageKey('outlook-${location.id}'),
+                          title: const Text('Farm outlook'),
+                          subtitle: const Text(
+                            'Show rain, temperature and farm advice',
+                          ),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              child: forecast != null
+                                  ? _AgricultureSummaryContent(
+                                      days: forecast.days,
+                                    )
+                                  : _isLoading
+                                      ? const _WeatherLoadingCard()
+                                      : const Text('Forecast unavailable.'),
+                            ),
+                          ],
                         ),
-                      ),
-                      SwitchListTile(
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 16),
-                        title: const Text('Weather alerts'),
-                        subtitle: const Text('Notify about notable changes'),
-                        value: location.alertsEnabled,
-                        onChanged: (enabled) =>
-                            _setLocationAlerts(location, enabled),
-                      ),
-                    ],
-                  ),
-                ),
+                      ],
+                    ),
+                  );
+                },
               ),
-              if (forecast != null) ...[
-                const SizedBox(height: AppConstants.spaceSm),
-                _AgricultureSummaryCard(
-                  title: 'Farm outlook · ${selectedLocation!.name}',
-                  days: forecast.days,
-                ),
-              ] else if (_isLoading) ...[
-                const _WeatherLoadingCard(),
-              ],
             ],
             if (_lastUpdated != null) ...[
               const SizedBox(height: AppConstants.spaceMd),
@@ -823,19 +882,46 @@ class _AgricultureSummaryCard extends StatelessWidget {
   /// Builds the summary card or an unavailable-forecast message.
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final outlook = days.take(3).toList();
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppConstants.spaceSm),
       child: Padding(
         padding: const EdgeInsets.all(AppConstants.spaceMd),
-        child: outlook.isEmpty
-            ? Text('$title: forecast unavailable.')
-            : _buildOutlook(context, outlook, theme, scheme),
+        child: _AgricultureSummaryContent(
+          title: title,
+          days: outlook,
+        ),
       ),
     );
+  }
+}
+
+/// Displays rain likelihood, temperature, and a farm action inside its parent.
+class _AgricultureSummaryContent extends StatelessWidget {
+  final String? title;
+  final List<WeatherDay> days;
+
+  const _AgricultureSummaryContent({
+    this.title,
+    required this.days,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final outlook = days.take(3).toList();
+
+    if (outlook.isEmpty) {
+      return Text(
+        title == null
+            ? 'Forecast unavailable.'
+            : '$title: forecast unavailable.',
+      );
+    }
+
+    return _buildOutlook(context, outlook, theme, scheme);
   }
 
   /// Selects the three-day rain and temperature extremes for display.
@@ -860,8 +946,10 @@ class _AgricultureSummaryCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: theme.textTheme.titleMedium),
-        const SizedBox(height: AppConstants.spaceSm),
+        if (title != null) ...[
+          Text(title!, style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppConstants.spaceSm),
+        ],
         Row(
           children: [
             Expanded(

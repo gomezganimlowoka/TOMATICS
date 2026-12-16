@@ -82,15 +82,16 @@ class _ForecastWeatherService extends WeatherService {
         currentWeatherCode: conditionsChanged ? 61 : 1,
         humidity: 50,
         windSpeed: 6,
-        days: [
-          WeatherDay(
-            date: DateTime.now(),
+        days: List.generate(
+          highRiskForecast ? 3 : 1,
+          (index) => WeatherDay(
+            date: DateTime.now().add(Duration(days: index)),
             minTemperature: 17,
             maxTemperature: highRiskForecast ? 36 : 27,
             rainProbability: highRiskForecast ? 70 : 20,
             weatherCode: 1,
           ),
-        ],
+        ),
       );
 }
 
@@ -108,6 +109,9 @@ class _OfflineWeatherService extends WeatherService {
 class _AllowedWeatherNotifications extends WeatherNotificationService {
   final List<String> locationsAlerted = [];
   final List<WeatherChange> alertsShown = [];
+  final List<int> notificationIds = [];
+  final List<int> cancelledIds = [];
+  int cancelAllCalls = 0;
 
   /// Skips plugin initialization in widget tests.
   @override
@@ -126,6 +130,19 @@ class _AllowedWeatherNotifications extends WeatherNotificationService {
   }) async {
     locationsAlerted.add(locationName!);
     alertsShown.add(change);
+    notificationIds.add(id);
+  }
+
+  /// Records a platform notification cancellation for assertions.
+  @override
+  Future<void> cancel(int id) async {
+    cancelledIds.add(id);
+  }
+
+  /// Records a request to clear platform notifications for assertions.
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalls++;
   }
 }
 
@@ -258,6 +275,14 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Lilongwe'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(Card), findsOneWidget);
+    expect(find.text('Farm outlook'), findsOneWidget);
+    expect(find.text('Rain chance'), findsNothing);
+    await tester.tap(find.text('Farm outlook'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain chance'), findsOneWidget);
+    expect(find.text('Temperature'), findsOneWidget);
+
     final alertSwitches = find.byType(SwitchListTile);
     expect(alertSwitches, findsOneWidget);
     await tester.ensureVisible(alertSwitches.at(0));
@@ -268,6 +293,7 @@ void main() {
           .where((alert) => alert.title == 'High rain and heat risk'),
       hasLength(1),
     );
+    expect(notificationService.alertsShown, hasLength(1));
 
     weatherService.conditionsChanged = true;
     await tester.tap(find.byTooltip('Refresh forecast'));
@@ -281,6 +307,7 @@ void main() {
           .where((alert) => alert.title == 'High rain and heat risk'),
       hasLength(1),
     );
+    expect(notificationService.alertsShown, hasLength(2));
 
     final persisted = await SharedPreferences.getInstance();
     final locations = persisted.getStringList('weather_saved_locations_v1')!;
@@ -307,6 +334,24 @@ void main() {
         (item) => (jsonDecode(item) as Map<String, dynamic>)['isRead'],
       ),
       everyElement(isTrue),
+    );
+
+    final deletedEntry = WeatherNotificationRecord.fromJson(
+      jsonDecode(notificationHistory.first) as Map<String, dynamic>,
+    );
+    await tester.tap(find.byTooltip('Delete notification').first);
+    await tester.pumpAndSettle();
+    expect(notificationService.cancelledIds, [deletedEntry.notificationId]);
+    expect(find.text('Conditions changed'), findsNothing);
+    expect(find.text('High rain and heat risk'), findsOneWidget);
+
+    await tester.tap(find.text('Clear all'));
+    await tester.pumpAndSettle();
+    expect(find.text('No weather notifications yet.'), findsOneWidget);
+    expect(notificationService.cancelAllCalls, 1);
+    expect(
+      persisted.getStringList('weather_notification_history_v1'),
+      isEmpty,
     );
   });
 }

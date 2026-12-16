@@ -139,22 +139,23 @@ class _LandingScreenState extends State<LandingScreen> {
                     style: theme.textTheme.titleSmall,
                   ),
                   const SizedBox(height: 8),
-                  SegmentedButton<String>(
-                    segments: [
-                      ButtonSegment(
+                  DropdownButton<String>(
+                    value: selectedCode,
+                    isExpanded: true,
+                    items: [
+                      DropdownMenuItem(
                         value: 'en',
-                        label: Text(l10n.t('english')),
-                        icon: const Icon(Icons.language_rounded),
+                        child: Text(l10n.t('english')),
                       ),
-                      ButtonSegment(
+                      DropdownMenuItem(
                         value: 'ny',
-                        label: Text(l10n.t('chichewa')),
-                        icon: const Icon(Icons.translate_rounded),
+                        child: Text(l10n.t('chichewa')),
                       ),
                     ],
-                    selected: {selectedCode},
-                    onSelectionChanged: (selection) async {
-                      await repo.setLanguageCode(selection.first);
+                    onChanged: (languageCode) async {
+                      if (languageCode != null) {
+                        await repo.setLanguageCode(languageCode);
+                      }
                     },
                   ),
                 ],
