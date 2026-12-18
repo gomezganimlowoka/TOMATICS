@@ -18,7 +18,7 @@ class AppConstants {
 
   // Local database
   static const String databaseName = 'tomatic_local.db';
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   // Spacing scale (8dp grid)
   static const double spaceXs = 4;

@@ -86,18 +86,29 @@ class AuthRepository extends ChangeNotifier {
   /// Registers a new local grower account and immediately signs them in.
   Future<UserAccount> register({
     required String fullName,
-    required String email,
+    String? username,
+    String? email,
     required String password,
     String? farmName,
   }) async {
     final cleanName = fullName.trim();
-    final cleanEmail = _normalizeEmail(email);
+    final cleanEmail = email == null ? '' : _normalizeEmail(email);
+    final legacyEmailUsername =
+        cleanEmail.isNotEmpty && cleanEmail.contains('@')
+            ? cleanEmail.split('@').first
+            : cleanEmail;
+    final cleanUsername = _normalizeUsername(username ?? legacyEmailUsername);
     final cleanFarm = farmName?.trim();
 
     if (cleanName.length < 2) {
       throw const AuthException('Please enter your full name.');
     }
-    if (!_emailPattern.hasMatch(cleanEmail)) {
+    if (!RegExp(r'^[a-z0-9][a-z0-9_.-]{2,29}$').hasMatch(cleanUsername)) {
+      throw const AuthException(
+        'Username must be 3-30 characters and use letters, numbers, dots, underscores, or hyphens.',
+      );
+    }
+    if (cleanEmail.isNotEmpty && !_emailPattern.hasMatch(cleanEmail)) {
       throw const AuthException('Please enter a valid email address.');
     }
     if (password.length < 6) {
@@ -106,11 +117,19 @@ class AuthRepository extends ChangeNotifier {
       );
     }
 
-    final existing = await _db.getUserAuthByEmail(cleanEmail);
+    final existing = await _db.getUserAuthByUsername(cleanUsername);
     if (existing != null) {
       throw const AuthException(
-        'An account with this email already exists. Please sign in.',
+        'An account with this username already exists. Please sign in.',
       );
+    }
+    if (cleanEmail.isNotEmpty) {
+      final existingEmail = await _db.getUserAuthByEmail(cleanEmail);
+      if (existingEmail != null) {
+        throw const AuthException(
+          'An account with this email already exists. Please sign in.',
+        );
+      }
     }
 
     final now = DateTime.now();
@@ -119,6 +138,7 @@ class AuthRepository extends ChangeNotifier {
     final account = UserAccount(
       id: _generateUserId(now),
       fullName: cleanName,
+      username: cleanUsername,
       email: cleanEmail,
       farmName: (cleanFarm != null && cleanFarm.isNotEmpty) ? cleanFarm : null,
       createdAt: now,
@@ -139,28 +159,41 @@ class AuthRepository extends ChangeNotifier {
     return account;
   }
 
-  /// Verifies email and password against the local SQLite user store.
+  /// Verifies username (or a legacy email) and password against the local store.
   Future<UserAccount> login({
-    required String email,
+    String? username,
+    String? email,
+    String? identifier,
     required String password,
   }) async {
-    final cleanEmail = _normalizeEmail(email);
-
-    if (!_emailPattern.hasMatch(cleanEmail)) {
-      throw const AuthException('Please enter a valid email address.');
+    final input = username ?? identifier ?? email ?? '';
+    final cleanInput = input.trim();
+    if (cleanInput.isEmpty) {
+      throw const AuthException('Please enter your username.');
     }
     if (password.isEmpty) {
       throw const AuthException('Please enter your password.');
     }
 
-    final stored = await _db.getUserAuthByEmail(cleanEmail);
+    StoredUserAuth? stored;
+    if (cleanInput.contains('@')) {
+      stored = await _db.getUserAuthByEmail(_normalizeEmail(cleanInput));
+    } else {
+      stored = await _db.getUserAuthByUsername(
+        _normalizeUsername(cleanInput),
+      );
+    }
+    stored ??= await _db.getUserAuthByUsername(
+      _normalizeUsername(cleanInput),
+    );
+    stored ??= await _db.getUserAuthByEmail(_normalizeEmail(cleanInput));
     if (stored == null) {
-      throw const AuthException('Invalid email or password.');
+      throw const AuthException('Invalid username or password.');
     }
 
     final candidateHash = _hashPassword(password, stored.passwordSalt);
     if (!_constantTimeEquals(candidateHash, stored.passwordHash)) {
-      throw const AuthException('Invalid email or password.');
+      throw const AuthException('Invalid username or password.');
     }
 
     await _prefs.setCurrentUserId(stored.account.id);
@@ -186,6 +219,10 @@ class AuthRepository extends ChangeNotifier {
 
   /// Trims and lowercases email input before storage and comparison.
   static String _normalizeEmail(String email) => email.trim().toLowerCase();
+
+  /// Trims and lowercases a username before storage and comparison.
+  static String _normalizeUsername(String username) =>
+      username.trim().toLowerCase();
 
   /// Creates a unique local account identifier using time and random bytes.
   static String _generateUserId(DateTime now) {

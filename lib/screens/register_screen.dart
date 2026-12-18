@@ -28,6 +28,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _farmController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -49,6 +50,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _farmController.dispose();
     _passwordController.dispose();
@@ -70,6 +72,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await _authRepo.register(
         fullName: _nameController.text,
+        username: _usernameController.text,
         email: _emailController.text,
         password: _passwordController.text,
         farmName: _farmController.text,
@@ -152,6 +155,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 }
                                 if (clean.length < 2) {
                                   return 'Enter at least 2 characters';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: AppConstants.spaceMd),
+                            TextFormField(
+                              controller: _usernameController,
+                              enabled: !_isLoading,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.username],
+                              decoration: const InputDecoration(
+                                labelText: 'Username',
+                                hintText: 'e.g. thoko_phiri',
+                                prefixIcon: Icon(Icons.person_outline_rounded),
+                              ),
+                              validator: (value) {
+                                final clean = (value ?? '').trim();
+                                if (clean.isEmpty) {
+                                  return 'Username is required';
+                                }
+                                if (clean.length < 3) {
+                                  return 'Enter at least 3 characters';
+                                }
+                                if (!RegExp(r'^[A-Za-z0-9_.-]+$')
+                                    .hasMatch(clean)) {
+                                  return 'Use only letters, numbers, dots, underscores, or hyphens';
                                 }
                                 return null;
                               },

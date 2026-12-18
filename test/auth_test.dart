@@ -46,12 +46,14 @@ void main() {
 
       final user = await authRepo.register(
         fullName: 'Chimwemwe Banda',
+        username: 'chimwemwe',
         email: 'Chim@Farm.MW ',
         password: 'password123',
         farmName: 'Lilongwe Plot A',
       );
 
       expect(user.fullName, equals('Chimwemwe Banda'));
+      expect(user.username, equals('chimwemwe'));
       expect(user.email, equals('chim@farm.mw'));
       expect(user.farmName, equals('Lilongwe Plot A'));
       expect(authRepo.isSignedIn, isTrue);
@@ -61,6 +63,7 @@ void main() {
       await expectLater(
         () => authRepo.register(
           fullName: 'Another Grower',
+          username: 'chimwemwe',
           email: 'chim@farm.mw',
           password: 'otherpassword',
         ),
@@ -83,7 +86,7 @@ void main() {
 
       // Valid credentials restore session
       final loggedIn = await authRepo.login(
-        email: 'CHIM@FARM.MW',
+        username: 'CHIMWEMWE',
         password: 'password123',
       );
       expect(loggedIn.id, equals(user.id));
@@ -310,6 +313,7 @@ void main() {
       final fields = find.byType(TextFormField);
       final values = [
         'Thoko Phiri',
+        'thoko_phiri',
         'thoko@farm.mw',
         'Greenhouse 2',
         'secret123',
@@ -329,6 +333,8 @@ void main() {
 
       expect(authRepo.isSignedIn, isTrue);
       expect(authRepo.currentUser?.fullName, equals('Thoko Phiri'));
+      expect(authRepo.currentUser?.username, equals('thoko_phiri'));
+      expect(authRepo.currentUser?.email, equals('thoko@farm.mw'));
       expect(find.byType(MainScreen), findsOneWidget);
     });
 
@@ -366,7 +372,7 @@ void main() {
       await tester.pump();
 
       expect(authRepo.isSignedIn, isFalse);
-      expect(find.text('Invalid email or password.'), findsOneWidget);
+      expect(find.text('Invalid username or password.'), findsOneWidget);
 
       await tester.enterText(fields.at(1), 'password123');
       await tester.ensureVisible(find.widgetWithText(FilledButton, 'Sign In'));
@@ -398,7 +404,7 @@ void main() {
       );
 
       expect(find.text('Kondwani Mwanza'), findsOneWidget);
-      expect(find.text('kondwani@farm.mw'), findsOneWidget);
+      expect(find.text('@kondwani'), findsOneWidget);
       expect(find.text('Dedza Ridge'), findsOneWidget);
 
       await tester.tap(find.text('Sign Out'));

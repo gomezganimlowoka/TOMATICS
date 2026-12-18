@@ -130,6 +130,23 @@ class LocalDatabaseService {
     if (oldVersion < 2) {
       await _createUsersTable(db);
     }
+    if (oldVersion < 3) {
+      final columns = await db.rawQuery('PRAGMA table_info($tableUsers)');
+      final hasUsername = columns.any((column) => column['name'] == 'username');
+      if (!hasUsername) {
+        await db.execute(
+          'ALTER TABLE $tableUsers ADD COLUMN username TEXT',
+        );
+      }
+      await db.execute(
+        "UPDATE $tableUsers SET username = LOWER(TRIM(email)) "
+        "WHERE username IS NULL OR TRIM(username) = ''",
+      );
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username '
+        'ON $tableUsers (username)',
+      );
+    }
   }
 
   /// Creates the local account and unique-email index.
@@ -138,7 +155,8 @@ class LocalDatabaseService {
       CREATE TABLE IF NOT EXISTS $tableUsers (
         id TEXT PRIMARY KEY,
         full_name TEXT NOT NULL,
-        email TEXT NOT NULL UNIQUE,
+        username TEXT NOT NULL UNIQUE,
+        email TEXT UNIQUE,
         farm_name TEXT,
         password_salt TEXT NOT NULL,
         password_hash TEXT NOT NULL,
@@ -150,6 +168,10 @@ class LocalDatabaseService {
     await db.execute('''
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email
       ON $tableUsers (email)
+    ''');
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username
+      ON $tableUsers (username)
     ''');
   }
 
@@ -165,7 +187,8 @@ class LocalDatabaseService {
       {
         'id': account.id,
         'full_name': account.fullName,
-        'email': account.email,
+        'username': account.username,
+        'email': account.email.isEmpty ? null : account.email,
         'farm_name': account.farmName,
         'password_salt': passwordSalt,
         'password_hash': passwordHash,
@@ -196,6 +219,25 @@ class LocalDatabaseService {
       tableUsers,
       where: 'email = ?',
       whereArgs: [normalizedEmail],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    return StoredUserAuth(
+      account: UserAccount.fromDbMap(row),
+      passwordSalt: row['password_salt'] as String,
+      passwordHash: row['password_hash'] as String,
+    );
+  }
+
+  /// Retrieves an account and password verification values by username.
+  Future<StoredUserAuth?> getUserAuthByUsername(
+      String normalizedUsername) async {
+    final db = await database;
+    final rows = await db.query(
+      tableUsers,
+      where: 'username = ?',
+      whereArgs: [normalizedUsername],
       limit: 1,
     );
     if (rows.isEmpty) return null;

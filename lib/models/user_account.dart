@@ -2,6 +2,7 @@
 class UserAccount {
   final String id;
   final String fullName;
+  final String username;
   final String email;
   final String? farmName;
   final DateTime createdAt;
@@ -11,7 +12,8 @@ class UserAccount {
   const UserAccount({
     required this.id,
     required this.fullName,
-    required this.email,
+    this.username = '',
+    this.email = '',
     this.farmName,
     required this.createdAt,
     required this.updatedAt,
@@ -41,6 +43,7 @@ class UserAccount {
     return UserAccount(
       id: map['id'] as String,
       fullName: (map['full_name'] as String?) ?? '',
+      username: (map['username'] as String?) ?? (map['email'] as String?) ?? '',
       email: (map['email'] as String?) ?? '',
       farmName: map['farm_name'] as String?,
       createdAt: DateTime.fromMillisecondsSinceEpoch(

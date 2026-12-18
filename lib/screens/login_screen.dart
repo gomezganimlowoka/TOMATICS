@@ -27,7 +27,7 @@ class LoginScreen extends StatefulWidget {
 /// Validates credentials and manages sign-in progress and errors.
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
 
   bool _isLoading = false;
@@ -44,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Releases text controllers owned by the sign-in form.
   @override
   void dispose() {
-    _emailController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -62,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       await _authRepo.login(
-        email: _emailController.text,
+        identifier: _usernameController.text,
         password: _passwordController.text,
       );
 
@@ -165,24 +165,23 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: AppConstants.spaceXxl),
                             TextFormField(
-                              controller: _emailController,
+                              controller: _usernameController,
                               enabled: !_isLoading,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
-                              autofillHints: const [AutofillHints.email],
+                              autofillHints: const [
+                                AutofillHints.username,
+                                AutofillHints.email,
+                              ],
                               decoration: const InputDecoration(
-                                labelText: 'Email address',
-                                hintText: 'grower@example.com',
-                                prefixIcon: Icon(Icons.email_outlined),
+                                labelText: 'Email or username',
+                                hintText: 'grower@example.com or grower_name',
+                                prefixIcon: Icon(Icons.person_outline_rounded),
                               ),
                               validator: (value) {
                                 final clean = (value ?? '').trim();
                                 if (clean.isEmpty) {
-                                  return 'Email is required';
-                                }
-                                if (!RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$')
-                                    .hasMatch(clean)) {
-                                  return 'Enter a valid email address';
+                                  return 'Email or username is required';
                                 }
                                 return null;
                               },

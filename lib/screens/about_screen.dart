@@ -250,7 +250,7 @@ class AboutScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      user.email,
+                                      '@${user.username}',
                                       style: theme.textTheme.bodySmall,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
